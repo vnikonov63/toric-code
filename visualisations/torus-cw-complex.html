@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Torus as a CW complex</title>
+<style>
+:root{--text-primary:#1f1e1d;--text-secondary:#5f5e5a;--border:rgba(0,0,0,.15);--border-strong:rgba(0,0,0,.3);--bg-accent:#E6F1FB;--text-accent:#0C447C;--border-accent:#85B7EB;--page:#faf9f5;--hover:rgba(0,0,0,.05)}
+@media (prefers-color-scheme: dark){:root{--text-primary:#f1efe8;--text-secondary:#b4b2a9;--border:rgba(255,255,255,.15);--border-strong:rgba(255,255,255,.3);--bg-accent:#0C447C;--text-accent:#B5D4F4;--border-accent:#378ADD;--page:#1f1e1d;--hover:rgba(255,255,255,.06)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--text-primary);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 20px 40px}
+h1{font-size:20px;font-weight:500;margin:0 0 4px}
+.sub{font-size:13px;color:var(--text-secondary);margin:0 0 16px}
+button{font:inherit;font-size:13px;color:var(--text-primary);background:transparent;border:.5px solid var(--border-strong);border-radius:8px;height:34px;padding:0 12px;cursor:pointer}
+button:hover{background:var(--hover)}
+button:active{transform:scale(.98)}
+.stp.on{background:var(--bg-accent);color:var(--text-accent);border-color:var(--border-accent)}
+.ib{width:34px;padding:0;display:flex;align-items:center;justify-content:center}
+.row{display:flex;align-items:center;gap:10px;margin:6px 0}
+.row label{font-size:13px;color:var(--text-secondary);min-width:120px}
+.row input{flex:1;accent-color:#378ADD}
+canvas{border:.5px solid var(--border);border-radius:12px}
+</style>
+</head>
+<body>
+<main>
+<h1>The torus as a CW complex</h1>
+<p class="sub">T² = (S¹ ∨ S¹) ∪<sub>φ</sub> D², with φ reading the word a b a⁻¹ b⁻¹ around ∂D²</p>
+<div style="display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap">
+<button class="stp" id="m0">X⁰ · one point</button>
+<button class="stp" id="m1">X¹ · attach two D¹</button>
+<button class="stp on" id="m2">X² · attach one D²</button>
+</div>
+<canvas id="c2" style="width:100%;height:260px;display:block"></canvas>
+<div class="row" id="rK"><label>Attach 1-cells</label><input type="range" id="kS" min="0" max="100" step="1" value="100"><button class="ib" id="kP" aria-label="Play"></button></div>
+<div class="row" id="rT"><label>Point on ∂D²</label><input type="range" id="tS" min="0" max="1000" step="1" value="120"><button class="ib" id="tP" aria-label="Play"></button></div>
+<canvas id="c3" style="width:100%;height:380px;display:block;touch-action:none;cursor:grab;margin-top:8px"></canvas>
+<div class="row" id="rG"><label>Glue</label><input type="range" id="gS" min="0" max="300" step="1" value="0"><button class="ib" id="gP" aria-label="Play"></button></div>
+<p id="cap" style="font-size:13px;color:var(--text-secondary);margin:6px 0 0;line-height:1.6;min-height:42px"></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const ICON_PLAY='<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 2 L12 7 L3 12 Z" fill="currentColor"/></svg>';
+const ICON_PAUSE='<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="3" y="2" width="3" height="10" fill="currentColor"/><rect x="8" y="2" width="3" height="10" fill="currentColor"/></svg>';
+let mode=2,K=1,T=0.12,G=0,pT=false,pG=false,pK=false,run=false,yaw=0.45,pitch=-1.0;
+const Lx=5,Ly=2.4,Rd=1.45,NU=44,NV=22;
+function pal(){const c=getComputedStyle(document.body).color;const m=(c.match(/\d+/g)||[0,0,0]).map(Number);const dk=(m[0]+m[1]+m[2])/3>128;return{dk,fg:c,ff:getComputedStyle(document.body).fontFamily,A:dk?'#F0997B':'#D85A30',B:dk?'#5DCAA5':'#1D9E75',cell:dk?'rgba(83,74,183,0.45)':'rgba(206,203,246,0.85)',face:dk?[110,100,210]:[190,185,240],mu:dk?'rgba(255,255,255,0.45)':'rgba(0,0,0,0.45)',ring:dk?'#1f1e1d':'#ffffff'}}
+function prep(cv){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;const w=Math.round(r.width*d),h=Math.round(r.height*d);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,r.width,r.height);return[x,r.width,r.height]}
+function head(x,X,Y,dx,dy,col,s){s=s||8;const l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;x.fillStyle=col;x.beginPath();x.moveTo(X+dx*s,Y+dy*s);x.lineTo(X-dx*s*.6-dy*s*.6,Y-dy*s*.6+dx*s*.6);x.lineTo(X-dx*s*.6+dy*s*.6,Y-dy*s*.6-dx*s*.6);x.closePath();x.fill()}
+function dot(x,X,Y,r,col,ring){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();if(ring){x.lineWidth=2;x.strokeStyle=ring;x.stroke()}}
+function txt(x,s,X,Y,col,sz,al){x.font=(sz||13)+'px '+P.ff;x.fillStyle=col;x.textAlign=al||'center';x.textBaseline='middle';x.fillText(s,X,Y)}
+function buv(t){t=((t%1)+1)%1;const s=Math.min(3,Math.floor(t*4)),f=t*4-s;return s==0?[f,0]:s==1?[1,f]:s==2?[1-f,1]:[0,1-f]}
+function seg(t){return Math.min(3,Math.floor((((t%1)+1)%1)*4))}
+function dp(u,v){const a=2*u-1,b=2*v-1;return[a*Math.sqrt(Math.max(0,1-b*b/2)),b*Math.sqrt(Math.max(0,1-a*a/2))]}
+let P=pal();
+function draw2(){const[x,W,H]=prep($('c2'));
+if(mode===0){dot(x,W/2,H/2,7,P.fg);txt(x,'v',W/2+16,H/2-14,P.fg,15);txt(x,'X⁰ = {v}',W/2,H-24,P.mu);return}
+if(mode===1){const vx=W/2,vy=H/2-10,L=150+(2*Math.PI*52-150)*K,gap=80;
+[[-1,P.A,'a'],[1,P.B,'b']].forEach(([sd,col,lab])=>{const pts=[];let R=0,em=0;if(K>0.002){R=L/(2*Math.PI*K);em=R*(1-Math.cos(Math.PI*K))}
+for(let i=0;i<=80;i++){const s=-L/2+L*i/80;let lx,ly;if(K<=0.002){lx=0;ly=s}else{const p=s/R;lx=R*(1-Math.cos(p));ly=R*Math.sin(p)}pts.push([vx-sd*(lx-em)+sd*gap*(1-K),vy-ly*sd])}
+x.lineWidth=3;x.strokeStyle=col;x.beginPath();pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.stroke();
+const m=pts[40],n=pts[41];head(x,m[0],m[1],n[0]-m[0],n[1]-m[1],col,9);txt(x,lab,m[0]+sd*18,m[1],col,15);
+if(K<0.999){dot(x,pts[0][0],pts[0][1],4.5,P.ring,col);dot(x,pts[80][0],pts[80][1],4.5,P.ring,col)}});
+dot(x,vx,vy,6,P.fg);txt(x,'v',vx,vy-18,P.fg,14);
+txt(x,K<0.999?'∂D¹ = {0, 1}  →  v':'X¹ = S¹ ∨ S¹',W/2,H-16,P.mu);return}
+const dcx=W*0.24,dcy=H/2-12,dr=Math.min(82,H*0.34),ex=W*0.72,ey=dcy,r=Math.min(52,W*0.075);
+x.beginPath();x.arc(dcx,dcy,dr,0,7);x.fillStyle=P.cell;x.fill();
+const D=(u,v)=>{const q=dp(u,v);return[dcx+dr*q[0],dcy-dr*q[1]]};
+const edges=[[t=>[t,0],P.A,'a',[0,1]],[t=>[1,t],P.B,'b',[1,0]],[t=>[t,1],P.A,'a',[0,-1]],[t=>[0,t],P.B,'b',[-1,0]]];
+edges.forEach(([f,col,lab,o])=>{x.lineWidth=3;x.strokeStyle=col;x.beginPath();for(let i=0;i<=40;i++){const p=D(...f(i/40));i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1])}x.stroke();const m=D(...f(.5)),n=D(...f(.52));head(x,m[0],m[1],n[0]-m[0],n[1]-m[1],col,9);txt(x,lab,m[0]+o[0]*16,m[1]+o[1]*16,col,15)});
+x.lineWidth=7;x.strokeStyle=P.dk?'rgba(255,255,255,0.25)':'rgba(0,0,0,0.18)';x.beginPath();const nn=Math.round(T*400);for(let i=0;i<=nn;i++){const p=D(...buv(i/400));i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1])}x.stroke();
+[[0,0],[1,0],[1,1],[0,1]].forEach(c=>{const p=D(...c);dot(x,p[0],p[1],4,P.fg)});
+const IP=(t,off)=>{const s=seg(t),f=(((t%1)+1)%1)*4-s;const inv=s>=2,w=inv?1-f:f,rr=r-(off&&inv?7:0);if(s%2==0){const th=2*Math.PI*w;return[ex-r+rr*Math.cos(th),ey-rr*Math.sin(th)]}const th=Math.PI+2*Math.PI*w;return[ex+r+rr*Math.cos(th),ey-rr*Math.sin(th)]};
+[[-1,P.A,'a'],[1,P.B,'b']].forEach(([sd,col,lab])=>{x.lineWidth=3;x.strokeStyle=col;x.beginPath();x.arc(ex+sd*r,ey,r,0,7);x.stroke();const X=ex+sd*2*r;head(x,X,ey,0,sd<0?1:-1,col,9);txt(x,lab,X+sd*16,ey,col,15)});
+x.lineWidth=6;x.strokeStyle=P.dk?'rgba(255,255,255,0.3)':'rgba(0,0,0,0.2)';x.beginPath();let ps=-1;for(let i=0;i<=nn;i++){const tt=i/400,s=seg(tt),p=IP(tt,1);if(s!==ps){x.moveTo(p[0],p[1]);ps=s}else x.lineTo(p[0],p[1])}x.stroke();
+dot(x,ex,ey,5,P.fg);txt(x,'v',ex,ey-r-10,P.fg,14);
+const p0=D(...buv(T)),p1=IP(T,0);dot(x,p0[0],p0[1],6,P.fg,P.ring);dot(x,p1[0],p1[1],6,P.fg,P.ring);
+const ax0=dcx+dr+22,ax1=ex-2*r-26;x.lineWidth=1.5;x.strokeStyle=P.mu;x.beginPath();x.moveTo(ax0,dcy);x.lineTo(ax1,dcy);x.stroke();head(x,ax1,dcy,1,0,P.mu,7);txt(x,'φ',(ax0+ax1)/2,dcy-14,P.fg,15);
+const tk=['a','b','a⁻¹','b⁻¹'],cs=[P.A,P.B,P.A,P.B],cur=seg(T);x.font='14px '+P.ff;let tw=0;const ws=tk.map(s=>x.measureText(s).width+14);ws.forEach(w=>tw+=w);let sx=dcx-tw/2+20;txt(x,'∂D²:',sx-26,H-16,P.mu,13);
+tk.forEach((s,i)=>{const c=i===cur?cs[i]:P.mu;txt(x,s,sx+ws[i]/2,H-16,c,14);if(i===cur){x.fillStyle=c;x.fillRect(sx+4,H-6,ws[i]-8,2)}sx+=ws[i]});
+txt(x,'X¹ = S¹ ∨ S¹',ex,H-16,P.mu)}
+function Pt(u,v,g){const a=2*u-1,b=2*v-1;const q=dp(u,v);const e=s=>s*s*(3-2*s);const s0=e(Math.min(1,Math.max(0,g))),s1=e(Math.min(1,Math.max(0,g-1))),s2=e(Math.min(1,Math.max(0,g-2)));
+let x=Rd*q[0]+(a*Lx/2-Rd*q[0])*s0,y=Rd*q[1]+(b*Ly/2-Rd*q[1])*s0,z=0;
+if(s1>1e-4){const R=Ly/(2*Math.PI*s1),p=y/R;z=R*(1-Math.cos(p));y=R*Math.sin(p)}
+if(s2>1e-4){const R=Lx/(2*Math.PI*s2),p=x/R,nx=(R+y)*Math.sin(p);y=(R+y)*Math.cos(p)-R;x=nx}return[x,y,z]}
+function vw(p){const c=Math.cos(yaw),s=Math.sin(yaw),x1=p[0]*c-p[1]*s,y1=p[0]*s+p[1]*c,cp=Math.cos(pitch),sp=Math.sin(pitch);return[x1,y1*cp-p[2]*sp,y1*sp+p[2]*cp]}
+function draw3(){const[x,W,H]=prep($('c3'));const g=mode===2?G/100:3,faint=mode!==2;
+const V=[];let C=[0,0,0],n=0;for(let i=0;i<=NU;i++){V.push([]);for(let j=0;j<=NV;j++){const p=vw(Pt(i/NU,j/NV,g));V[i].push(p);C[0]+=p[0];C[1]+=p[1];C[2]+=p[2];n++}}C=C.map(c=>c/n);let rad=0;V.forEach(r=>r.forEach(p=>rad=Math.max(rad,Math.hypot(p[0]-C[0],p[1]-C[1],p[2]-C[2]))));
+const S=Math.min(W*0.46,H*0.56)/Math.max(rad,0.5),pr=p=>[W/2+(p[0]-C[0])*S,H/2-(p[1]-C[1])*S];
+const L=[0.3,0.45,0.84],prims=[];
+for(let i=0;i<NU;i++)for(let j=0;j<NV;j++){const a=V[i][j],b=V[i+1][j],c=V[i+1][j+1],d=V[i][j+1];const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],w=[d[0]-a[0],d[1]-a[1],d[2]-a[2]];let nx=u[1]*w[2]-u[2]*w[1],ny=u[2]*w[0]-u[0]*w[2],nz=u[0]*w[1]-u[1]*w[0];const l=Math.hypot(nx,ny,nz)||1;const sh=0.5+0.5*Math.abs((nx*L[0]+ny*L[1]+nz*L[2])/l);
+const col='rgba('+P.face.map(c=>Math.round(c*sh)).join(',')+','+(faint?0.12:1)+')';prims.push({d:(a[2]+b[2]+c[2]+d[2])/4,k:'f',p:[a,b,c,d].map(pr),c:col})}
+const showE=mode>=1;const E=[[t=>[t,0],P.A,'a'],[t=>[1,t],P.B,'b'],[t=>[t,1],P.A,'a'],[t=>[0,t],P.B,'b']];
+if(showE)E.forEach(([f,col,lab])=>{let prev=null;for(let i=0;i<=60;i++){const q=vw(Pt(...f(i/60),g));if(prev)prims.push({d:(q[2]+prev[2])/2+0.03,k:'l',a:pr(prev),b:pr(q),c:col});prev=q}
+const m=vw(Pt(...f(.5),g)),m2=vw(Pt(...f(.53),g));const A=pr(m),B=pr(m2);prims.push({d:m[2]+0.04,k:'h',a:A,b:B,c:col,lab})});
+[[0,0],[1,0],[1,1],[0,1]].forEach(c=>{const q=vw(Pt(...c,g));prims.push({d:q[2]+0.05,k:'v',a:pr(q)})});
+if(mode===2){const q=vw(Pt(...buv(T),g));prims.push({d:q[2]+0.06,k:'p',a:pr(q)})}
+prims.sort((a,b)=>a.d-b.d);
+prims.forEach(o=>{if(o.k==='f'){x.fillStyle=o.c;x.beginPath();o.p.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.fill();if(!faint){x.strokeStyle=o.c;x.lineWidth=0.6;x.stroke()}}
+else if(o.k==='l'){x.strokeStyle=o.c;x.lineWidth=3;x.lineCap='round';x.beginPath();x.moveTo(o.a[0],o.a[1]);x.lineTo(o.b[0],o.b[1]);x.stroke()}
+else if(o.k==='h'){head(x,o.a[0],o.a[1],o.b[0]-o.a[0],o.b[1]-o.a[1],o.c,9)}
+else if(o.k==='v'){dot(x,o.a[0],o.a[1],4.5,P.fg)}else{dot(x,o.a[0],o.a[1],6,P.fg,P.ring)}});
+txt(x,'drag to rotate',W-10,H-12,P.mu,11,'right')}
+function cap(){let s;if(mode===0)s='X⁰: a single 0-cell v. The ghost torus shows where v ends up.';else if(mode===1)s='X¹: each 1-cell is an interval D¹ whose boundary {0, 1} is sent to v, so each closes into a loop. On the torus, a goes around the hole and b goes around the tube.';
+else{const g=G/100;s=g<1?'The disk D² and the square are the same space: squash one into the other. Its boundary circle is cut into 4 arcs, and all 4 corners go to v.':g<2?'Gluing the two a-edges rolls the square into a cylinder. The two b-edges become its end circles.':g<3?'Gluing the two b-circles closes the cylinder into a torus.':'Done: T² = (S¹ ∨ S¹) ∪φ D². The boundary of D² is now exactly the figure-eight. The interior of the disk is the open 2-cell: the torus minus a ∪ b.'}$('cap').textContent=s}
+function ui(){['m0','m1','m2'].forEach((id,i)=>$(id).classList.toggle('on',i===mode));$('rK').style.display=mode===1?'flex':'none';$('rT').style.display=mode===2?'flex':'none';$('rG').style.display=mode===2?'flex':'none';
+[['kP',pK],['tP',pT],['gP',pG]].forEach(([id,p])=>{$(id).innerHTML=p?ICON_PAUSE:ICON_PLAY;$(id).setAttribute('aria-label',p?'Pause':'Play')})}
+function draw(){P=pal();draw2();draw3();cap()}
+function tick(){if(pT){T=(T+0.0035)%1;$('tS').value=Math.round(T*1000)}if(pG){G=Math.min(300,G+1.1);$('gS').value=Math.round(G);if(G>=300){pG=false;ui()}}if(pK){K=Math.min(1,K+0.008);$('kS').value=Math.round(K*100);if(K>=1){pK=false;ui()}}draw();if(pT||pG||pK)requestAnimationFrame(tick);else run=false}
+function go(){if(!run){run=true;requestAnimationFrame(tick)}}
+['m0','m1','m2'].forEach((id,i)=>$(id).onclick=()=>{mode=i;pT=pG=pK=false;if(i===1){K=0;$('kS').value=0}ui();draw()});
+$('kS').oninput=e=>{K=e.target.value/100;draw()};$('tS').oninput=e=>{T=e.target.value/1000;draw()};$('gS').oninput=e=>{G=+e.target.value;draw()};
+$('tP').onclick=()=>{pT=!pT;ui();go()};$('gP').onclick=()=>{if(!pG&&G>=300){G=0}pG=!pG;ui();go()};$('kP').onclick=()=>{if(!pK&&K>=1){K=0}pK=!pK;ui();go()};
+let drag=null;const c3=$('c3');c3.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];c3.setPointerCapture(e.pointerId);c3.style.cursor='grabbing'});
+c3.addEventListener('pointermove',e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*0.01;pitch=Math.max(-1.55,Math.min(0,pitch+(e.clientY-drag[1])*0.01));drag=[e.clientX,e.clientY];draw3()});
+c3.addEventListener('pointerup',()=>{drag=null;c3.style.cursor='grab'});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
+addEventListener('resize',draw);ui();draw();
+</script>
+</body>
+</html>

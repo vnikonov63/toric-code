@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Klein bottle K as a CW complex</title>
+<style>
+:root{--text-primary:#1f1e1d;--text-secondary:#5f5e5a;--border:rgba(0,0,0,.15);--border-strong:rgba(0,0,0,.3);--bg-accent:#E6F1FB;--text-accent:#0C447C;--border-accent:#85B7EB;--page:#faf9f5;--hover:rgba(0,0,0,.05)}
+@media (prefers-color-scheme: dark){:root{--text-primary:#f1efe8;--text-secondary:#b4b2a9;--border:rgba(255,255,255,.15);--border-strong:rgba(255,255,255,.3);--bg-accent:#0C447C;--text-accent:#B5D4F4;--border-accent:#378ADD;--page:#1f1e1d;--hover:rgba(255,255,255,.06)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--text-primary);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+main{max-width:820px;margin:0 auto;padding:24px 20px 40px}
+h1{font-size:20px;font-weight:500;margin:0 0 4px}
+.sub{font-size:13px;color:var(--text-secondary);margin:0 0 16px}
+button{font:inherit;font-size:13px;color:var(--text-primary);background:transparent;border:.5px solid var(--border-strong);border-radius:8px;height:34px;padding:0 12px;cursor:pointer}
+button:hover{background:var(--hover)}
+button:active{transform:scale(.98)}
+.stp.on{background:var(--bg-accent);color:var(--text-accent);border-color:var(--border-accent)}
+.ib{width:34px;padding:0;display:flex;align-items:center;justify-content:center}
+.row{display:flex;align-items:center;gap:10px;margin:6px 0}
+.row label{font-size:13px;color:var(--text-secondary);min-width:120px}
+.row input{flex:1;accent-color:#378ADD}
+.bar{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.panel{border:.5px solid var(--border);border-radius:12px}
+.info{font-size:13px;color:var(--text-secondary);margin:6px 0 0;line-height:1.6}
+</style>
+</head>
+<body>
+<main>
+<h1 id="ttl"></h1>
+<p class="sub" id="sub"></p>
+<div class="bar" id="surf"></div>
+<div class="bar">
+<button class="stp" id="m0">X⁰ · one point</button>
+<button class="stp" id="m1">X¹ · attach the 1-cells</button>
+<button class="stp on" id="m2">X² · attach the 2-cell</button>
+</div>
+<canvas id="c2" class="panel" style="width:100%;height:290px;display:block"></canvas>
+<div class="row" id="rK"><label>Attach 1-cells</label><input type="range" id="kS" min="0" max="100" step="1" value="100"><button class="ib" id="kP" aria-label="Play"></button></div>
+<div class="row" id="rT"><label>Point on ∂D²</label><input type="range" id="tS" min="0" max="1000" step="1" value="60"><button class="ib" id="tP" aria-label="Play"></button></div>
+<div class="row" id="rC"><label>Cut into pieces</label><input type="range" id="cS" min="0" max="100" step="1" value="0"><button class="ib" id="cP" aria-label="Play"></button></div>
+<p id="cap" class="info" style="min-height:42px"></p>
+<div class="panel" style="position:relative;width:100%;height:440px;margin-top:8px">
+<canvas id="gl" style="position:absolute;inset:0;width:100%;height:100%"></canvas>
+<canvas id="ov" style="position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab"></canvas>
+</div>
+<p id="note" class="info"></p>
+<p id="hom" class="info" style="font-family:ui-monospace,Menlo,monospace;font-size:12px"></p>
+</main>
+<script>
+const CFG={"surfaces": [{"short": "Klein bottle K", "title": "The Klein bottle K as a CW complex", "sub": "K = (S¹ ∨ S¹) ∪φ D², with φ reading a b a b⁻¹ around ∂D²", "letters": ["a", "b"], "word": [[0, 1], [1, 1], [0, 1], [1, -1]], "kind": "param", "copies": [0.0], "view": [0.55, -1.3], "cutText": "", "note3d": "This is an immersion: the surface passes through itself where the neck enters the body. The Klein bottle has no embedding in R³; the square with its identifications is the honest picture. Note a appears twice with the same sign, which is why ∂₂F = 2a ≠ 0."}, {"short": "K # K", "title": "K # K (two Klein bottles glued) as a CW complex", "sub": "K # K = (rose of 4 circles) ∪φ D², with φ reading a b a b⁻¹ c d c d⁻¹ around ∂D²", "letters": ["a", "b", "c", "d"], "word": [[0, 1], [1, 1], [0, 1], [1, -1], [2, 1], [3, 1], [2, 1], [3, -1]], "kind": "param", "copies": [-2.05, 2.05], "view": [0.35, -1.3], "cutText": "Cut along the dashed chord e: each half reads a b a b⁻¹ e (or c d c d⁻¹ e⁻¹), a Klein bottle with a hole. Gluing the halves back along e gives K # K.", "note3d": "Drawn as two separate copies to keep it readable. In K # K a small disk is cut out of each copy and the two boundary circles are glued (the chord e), so the two base points become one v. K # K ≅ T² # K: the non-orientable surface of genus 4 (four copies of RP²)."}]};
+const $=id=>document.getElementById(id);
+const COLS=[['#D85A30','#F0997B'],['#1D9E75','#5DCAA5'],['#D4537E','#ED93B1'],['#378ADD','#85B7EB'],['#BA7517','#EF9F27'],['#7F77DD','#AFA9EC']];
+const ICON_PLAY='<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 2 L12 7 L3 12 Z" fill="currentColor"/></svg>';
+const ICON_PAUSE='<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="3" y="2" width="3" height="10" fill="currentColor"/><rect x="8" y="2" width="3" height="10" fill="currentColor"/></svg>';
+const SUP={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+const SUB={'0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'₆','7':'₇','8':'₈','9':'₉'};
+const sup=k=>String(k).split('').map(c=>SUP[c]).join('');
+const sub=k=>String(k).split('').map(c=>SUB[c]).join('');
+let si=0,mode=2,K=1,T=0.06,CUT=0,pT=false,pK=false,pC=false,run=false,yaw=0,pitch=-1,viewDirty=true;
+let P,R,cache=null,gl=null,glProg=null,glFor=-1;
+
+function pal(){const c=getComputedStyle(document.body).color;const m=(c.match(/\d+/g)||[0,0,0]).map(Number);const dk=(m[0]+m[1]+m[2])/3>128;
+return{dk,fg:c,ff:getComputedStyle(document.body).fontFamily,col:i=>COLS[i%COLS.length][dk?1:0],cell:dk?'rgba(83,74,183,0.45)':'rgba(206,203,246,0.85)',face:dk?[110,100,210]:[190,185,240],mu:dk?'rgba(255,255,255,0.5)':'rgba(0,0,0,0.45)',ring:dk?'#1f1e1d':'#ffffff',trail:dk?'rgba(255,255,255,0.28)':'rgba(0,0,0,0.18)'}}
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a}
+function tok(L,e){return R.s.letters[L]+(e<0?'⁻¹':'')}
+
+function build(i){const s=CFG.surfaces[i];R={s,n:s.letters.length,N:s.word.length,nb:s.word.length/4};
+const seen={};R.pass=s.word.map(([L])=>{const p=seen[L]||0;seen[L]=p+1;return p});
+const c=new Array(R.n).fill(0);s.word.forEach(([L,e])=>c[L]+=e);R.d2=c;
+R.orientable=s.word.every(([L])=>true)&&c.every(x=>x===0)&&s.word.length===2*R.n;
+if(s.kind==='sdf')buildSDF();else buildParam();
+yaw=s.view[0];pitch=s.view[1];viewDirty=true;cache=null}
+
+function buildSDF(){const g=R.s.g,m=g===2?1.7:2.45,Rp=2.2,rt=0.32,M=40,kk=0.12;Object.assign(R,{g,m,Rp,rt,M,kk,ctr:[0,0,0],rad:Rp+rt+0.25});
+const core=(i,s)=>{const psi=Math.PI-2*Math.PI*i/g,th=psi+(s-0.5)*Math.PI/m,rho=Rp*Math.sin(Math.PI*s);return[rho*Math.cos(th),rho*Math.sin(th)]};
+R.core=[];for(let i=0;i<g;i++){const a=[];for(let j=0;j<=M;j++)a.push(core(i,j/M));R.core.push(a)}
+R.sdf=p=>{let d=1e9;for(let i=0;i<g;i++){const cc=R.core[i];let mm=1e9;for(let j=0;j<M;j++){const a=cc[j],b=cc[j+1];const pax=p[0]-a[0],pay=p[1]-a[1],bax=b[0]-a[0],bay=b[1]-a[1];let h=(pax*bax+pay*bay)/(bax*bax+bay*bay);h=h<0?0:h>1?1:h;const qx=pax-bax*h,qy=pay-bay*h,q=qx*qx+qy*qy;if(q<mm)mm=q}
+const di=Math.sqrt(mm+p[2]*p[2])-rt;if(i===0)d=di;else{const h=Math.min(1,Math.max(0,.5+.5*(di-d)/kk));d=di+(d-di)*h-kk*h*(1-h)}}return d};
+const proj=p=>{for(let it=0;it<10;it++){const d=R.sdf(p),e=1e-4;const gx=(R.sdf([p[0]+e,p[1],p[2]])-R.sdf([p[0]-e,p[1],p[2]]))/(2*e),gy=(R.sdf([p[0],p[1]+e,p[2]])-R.sdf([p[0],p[1]-e,p[2]]))/(2*e),gz=(R.sdf([p[0],p[1],p[2]+e])-R.sdf([p[0],p[1],p[2]-e]))/(2*e);const g2=gx*gx+gy*gy+gz*gz||1;p=[p[0]-d*gx/g2,p[1]-d*gy/g2,p[2]-d*gz/g2]}return p};
+const v=proj([0,0,rt+0.05]);R.v=v;R.vs=[v];
+const tube=(i,s,phi)=>{const c0=core(i,s),e=1e-3,c1=core(i,Math.min(1,s+e)),c2=core(i,Math.max(0,s-e));let tx=c1[0]-c2[0],ty=c1[1]-c2[1];const l=Math.hypot(tx,ty)||1;tx/=l;ty/=l;return[c0[0]+rt*Math.cos(phi)*(-ty),c0[1]+rt*Math.cos(phi)*tx,rt*Math.sin(phi)]};
+R.loops=[];const NS=140;
+const ez=q=>q*q*(3-2*q),s0=0.3,dd=0.6;
+for(let i=0;i<g;i++){const A=[],B=[];for(let k=0;k<=NS;k++){const t=k/NS;let s,phi;if(t<0.2){const q=ez(t/0.2);s=s0*q;phi=Math.PI/2+dd*q}else if(t<0.8){s=s0;phi=Math.PI/2+dd+(2*Math.PI-2*dd)*(t-0.2)/0.6}else{const q=ez((t-0.8)/0.2);s=s0*(1-q);phi=Math.PI/2+2*Math.PI-dd*(1-q)}A.push(k===0||k===NS?v:proj(tube(i,s,phi)));
+const sb=k/NS;B.push(k===0||k===NS?v:proj(tube(i,sb,Math.PI/2)))}R.loops.push(A,B)}
+R.segPt=(k,f)=>{const[L,e]=R.s.word[k];return sample(R.loops[L],e>0?f:1-f)}}
+
+function sample(arr,f){const x=Math.min(arr.length-1.000001,Math.max(0,f*(arr.length-1)));const i=Math.floor(x),t=x-i,a=arr[i],b=arr[i+1];return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]}
+
+function kleinF(U,w){const u=Math.PI*U,v=2*Math.PI*w+Math.PI/2,c=Math.cos(u),s=Math.sin(u),cv=Math.cos(v),sv=Math.sin(v);
+const x=-2/15*c*(3*cv-30*s+90*c**4*s-60*c**6*s+5*c*cv*s);
+const y=-1/15*s*(3*cv-3*c**2*cv-48*c**4*cv+48*c**6*cv-60*s+5*c*cv*s-5*c**3*cv*s-80*c**5*cv*s+80*c**7*cv*s);
+const z=2/15*(3+5*c*s)*sv;return[x,z,y-2.1]}
+function buildParam(){const offs=R.s.copies;const buv=[f=>[1,f],f=>[1-f,1],f=>[0,1-f],f=>[f,0]];
+const F=(ci,U,w)=>{const p=kleinF(U,w);return[p[0]+offs[ci],p[1],p[2]]};
+R.segPt=(k,f)=>{const ci=Math.floor(k/4),uv=buv[k%4](f);return F(ci,uv[0],uv[1])};
+R.loops=new Array(R.n);R.s.word.forEach(([L,e],k)=>{if(R.loops[L])return;const a=[];for(let j=0;j<=120;j++)a.push(R.segPt(k,e>0?j/120:1-j/120));R.loops[L]=a});
+R.vs=offs.map((o,ci)=>F(ci,0,0));
+const NU=64,NW=32;R.grid=offs.map((o,ci)=>{const G=[];for(let i=0;i<=NU;i++){const r=[];for(let j=0;j<=NW;j++)r.push(F(ci,i/NU,j/NW));G.push(r)}return G});R.NU=NU;R.NW=NW;
+let c=[0,0,0],n=0;R.grid.forEach(G=>G.forEach(r=>r.forEach(p=>{c[0]+=p[0];c[1]+=p[1];c[2]+=p[2];n++})));c=c.map(x=>x/n);R.ctr=c;
+let rad=0;R.grid.forEach(G=>G.forEach(r=>r.forEach(p=>rad=Math.max(rad,Math.hypot(p[0]-c[0],p[1]-c[1],p[2]-c[2])))));R.rad=rad}
+
+function camV(){const c=Math.cos(yaw),s=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);return{R:[c,-s,0],U:[s*cp,c*cp,-sp],B:[s*sp,c*sp,cp]}}
+const dot3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+
+function prep(cv){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;const w=Math.round(r.width*d),h=Math.round(r.height*d);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,r.width,r.height);return[x,r.width,r.height]}
+function head(x,X,Y,dx,dy,col,s){s=s||8;const l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;x.fillStyle=col;x.beginPath();x.moveTo(X+dx*s,Y+dy*s);x.lineTo(X-dx*s*.6-dy*s*.6,Y-dy*s*.6+dx*s*.6);x.lineTo(X-dx*s*.6+dy*s*.6,Y-dy*s*.6-dx*s*.6);x.closePath();x.fill()}
+function dot(x,X,Y,r,col,ring){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();if(ring){x.lineWidth=2;x.strokeStyle=ring;x.stroke()}}
+function txt(x,s,X,Y,col,sz,al){x.font=(sz||13)+'px '+P.ff;x.fillStyle=col;x.textAlign=al||'center';x.textBaseline='middle';x.fillText(s,X,Y)}
+function segOf(t){t=((t%1)+1)%1;const k=Math.min(R.N-1,Math.floor(t*R.N));return[k,t*R.N-k]}
+
+function vert(j){const N=R.N,a=-Math.PI/2-Math.PI/N+2*Math.PI*j/N;return[Math.cos(a),Math.sin(a)]}
+function blockOff(b){if(R.nb<2)return[0,0];const d=vert(4*b+2);return[d[0]*CUT*0.34,d[1]*CUT*0.34]}
+function rosePt(i,w,cx,cy,Rp,Kk,sc){const n=R.n,psi=Math.PI-2*Math.PI*i/n,be=Math.min(0.75,0.8*Math.PI/n);
+const th=psi+be*(2*w-1),rr=Rp*Math.sin(Math.PI*w)*(sc||1);const px=rr*Math.cos(th),py=rr*Math.sin(th);
+const c=0.62*Rp,h=0.9*Rp,sx=c*Math.cos(psi)+(w-0.5)*h*Math.cos(psi+Math.PI/2),sy=c*Math.sin(psi)+(w-0.5)*h*Math.sin(psi+Math.PI/2);
+return[cx+sx+(px-sx)*Kk,cy-(sy+(py-sy)*Kk)]}
+function drawRose(x,cx,cy,Rp,Kk,labels){for(let i=0;i<R.n;i++){const col=P.col(i);x.lineWidth=3;x.strokeStyle=col;x.beginPath();for(let j=0;j<=60;j++){const p=rosePt(i,j/60,cx,cy,Rp,Kk);j?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1])}x.stroke();
+const m=rosePt(i,.5,cx,cy,Rp,Kk),m2=rosePt(i,.53,cx,cy,Rp,Kk);head(x,m[0],m[1],m2[0]-m[0],m2[1]-m[1],col,8);
+const psi=Math.PI-2*Math.PI*i/R.n;if(labels)txt(x,R.s.letters[i],m[0]+16*Math.cos(psi),m[1]-16*Math.sin(psi),col,14);
+if(Kk<0.999){const e0=rosePt(i,0,cx,cy,Rp,Kk),e1=rosePt(i,1,cx,cy,Rp,Kk);dot(x,e0[0],e0[1],4,P.ring,col);dot(x,e1[0],e1[1],4,P.ring,col)}}
+dot(x,cx,cy,5.5,P.fg)}
+
+function draw2(){const[x,W,H]=prep($('c2'));
+if(mode===0){dot(x,W/2,H/2,7,P.fg);txt(x,'v',W/2+16,H/2-14,P.fg,15);txt(x,'X⁰ = {v}',W/2,H-22,P.mu);return}
+if(mode===1){const Rp=Math.min(H*0.4,W*0.2);drawRose(x,W/2,H/2-8,Rp,K,true);txt(x,'v',W/2+12,H/2-22,P.fg,13);txt(x,K<0.999?'each ∂D¹ = {0, 1}  →  v':'X¹ = rose of '+R.n+' circles',W/2,H-14,P.mu);return}
+const pcx=W*0.26,pcy=H/2-14,pr=Math.min(H*0.34,W*0.17),rx=W*0.75,ry=pcy,Rp=Math.min(H*0.38,W*0.17);
+const S=(q,o)=>[pcx+pr*(q[0]+o[0]),pcy-pr*(q[1]+o[1])];
+const poly=pts=>{x.beginPath();pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath()};
+x.fillStyle=P.cell;
+if(R.nb<2){poly(Array.from({length:R.N},(_,j)=>S(vert(j),[0,0])));x.fill()}
+else{for(let b=0;b<R.nb;b++){const o=blockOff(b);poly([0,1,2,3,4].map(j=>S(vert(4*b+j),o)));x.fill()}
+if(R.nb>=3){poly(Array.from({length:R.nb},(_,b)=>S(vert(4*b),[0,0])));x.fill()}
+x.setLineDash([5,4]);x.lineWidth=1.5;x.strokeStyle=P.mu;
+for(let b=0;b<R.nb;b++){const o=blockOff(b),a=S(vert(4*b),o),c=S(vert(4*b+4),o);x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(c[0],c[1]);x.stroke();
+if(R.nb>=3&&CUT>0.02){const a2=S(vert(4*b),[0,0]),c2=S(vert(4*b+4),[0,0]);x.beginPath();x.moveTo(a2[0],a2[1]);x.lineTo(c2[0],c2[1]);x.stroke()}}
+x.setLineDash([]);
+if(CUT>0.05)for(let b=0;b<R.nb;b++){const o=blockOff(b),a=S(vert(4*b),o),c=S(vert(4*b+4),o),d=vert(4*b+2);txt(x,R.nb===2?'e':'e'+sub(b+1),(a[0]+c[0])/2-d[0]*12,(a[1]+c[1])/2+d[1]*12,P.mu,13)}}
+const PP=(k,f)=>{const a=vert(k),b=vert(k+1);return S([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f],blockOff(Math.floor(k/4)))};
+x.lineWidth=7;x.strokeStyle=P.trail;x.lineCap='round';const nn=Math.round(T*600);let pk=-1;x.beginPath();
+for(let i=0;i<=nn;i++){const[k,f]=segOf(Math.min(i/600,0.99999));const p=PP(k,f);if(Math.floor(k/4)!==pk){x.moveTo(p[0],p[1]);pk=Math.floor(k/4)}else x.lineTo(p[0],p[1])}x.stroke();x.lineCap='butt';
+R.s.word.forEach(([L,e],k)=>{const col=P.col(L),a=PP(k,0),b=PP(k,1);x.lineWidth=3;x.strokeStyle=col;x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke();
+const m=PP(k,.5),dx=(b[0]-a[0])*e,dy=(b[1]-a[1])*e;head(x,m[0]-dx*0.04,m[1]-dy*0.04,dx,dy,col,8);
+const vm=vert(k),vn=vert(k+1),ox=(vm[0]+vn[0])/2,oy=(vm[1]+vn[1])/2,ol=Math.hypot(ox,oy)||1;txt(x,R.s.letters[L],m[0]+ox/ol*15,m[1]-oy/ol*15,col,13)});
+for(let k=0;k<R.N;k++){const p=PP(k,0),q=PP(k,1);dot(x,p[0],p[1],3.5,P.fg);dot(x,q[0],q[1],3.5,P.fg)}
+drawRose(x,rx,ry,Rp,1,true);
+x.lineWidth=6;x.strokeStyle=P.trail;x.lineCap='round';x.beginPath();pk=-1;
+for(let i=0;i<=nn;i++){const[k,f]=segOf(Math.min(i/600,0.99999));const[L,e]=R.s.word[k];const p=rosePt(L,e>0?f:1-f,rx,ry,Rp,1,1-0.14*R.pass[k]);if(k!==pk){x.moveTo(p[0],p[1]);pk=k}else x.lineTo(p[0],p[1])}x.stroke();x.lineCap='butt';
+txt(x,'v',rx+12,ry-14,P.fg,13);
+const[k,f]=segOf(T),[L,e]=R.s.word[k];const p0=PP(k,f),p1=rosePt(L,e>0?f:1-f,rx,ry,Rp,1);dot(x,p0[0],p0[1],6,P.fg,P.ring);dot(x,p1[0],p1[1],6,P.fg,P.ring);
+const ax0=pcx+pr+30,ax1=rx-Rp-36;if(ax1-ax0>30){x.lineWidth=1.5;x.strokeStyle=P.mu;x.beginPath();x.moveTo(ax0,pcy);x.lineTo(ax1,pcy);x.stroke();head(x,ax1,pcy,1,0,P.mu,7);txt(x,'φ',(ax0+ax1)/2,pcy-13,P.fg,15)}
+const tks=R.s.word.map(([L,e])=>tok(L,e));x.font='14px '+P.ff;const ws=tks.map(s=>x.measureText(s).width+12);let tw=ws.reduce((a,b)=>a+b,0)+40;let sx=W/2-tw/2;txt(x,'∂D²:',sx+18,H-14,P.mu,13);sx+=40;
+tks.forEach((s,i)=>{const c=i===k?P.col(R.s.word[i][0]):P.mu;txt(x,s,sx+ws[i]/2,H-14,c,14);if(i===k){x.fillStyle=c;x.fillRect(sx+3,H-4,ws[i]-6,2)}sx+=ws[i]})}
+
+function fragSrc(){const pts=R.core.flat().map(p=>'vec2('+p[0].toFixed(5)+','+p[1].toFixed(5)+')').join(',');const f=v=>v.toFixed(4);
+return `#version 300 es
+precision highp float;
+uniform vec2 uRes;uniform float uS;uniform vec3 uR,uU,uB,uCol;uniform float uRad;out vec4 o;
+const int G=${R.g};const int M=${R.M};
+const vec2 C[${R.g*(R.M+1)}]=vec2[](${pts});
+float sd(vec3 p){float d=1e9;for(int i=0;i<G;i++){float m=1e9;for(int j=0;j<M;j++){vec2 a=C[i*(M+1)+j],b=C[i*(M+1)+j+1];vec2 pa=p.xy-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);vec2 q=pa-ba*h;m=min(m,dot(q,q));}
+float di=sqrt(m+p.z*p.z)-${f(R.rt)};if(i==0)d=di;else{float h=clamp(.5+.5*(di-d)/${f(R.kk)},0.,1.);d=mix(di,d,h)-${f(R.kk)}*h*(1.-h);}}return d;}
+void main(){vec2 f=(gl_FragCoord.xy-.5*uRes)/uS;vec3 rd=-uB;vec3 ro=f.x*uR+f.y*uU+uB*(uRad+1.);
+float b=dot(ro,rd),c=dot(ro,ro)-uRad*uRad,disc=b*b-c;if(disc<0.){o=vec4(0.);return;}
+float t=max(0.,-b-sqrt(disc)),tE=-b+sqrt(disc);bool hit=false;
+for(int i=0;i<180;i++){float d=sd(ro+rd*t);if(d<.0008){hit=true;break;}t+=d*.9;if(t>tE)break;}
+if(!hit){o=vec4(0.);return;}
+vec3 p=ro+rd*t;vec2 e=vec2(.001,-.001);vec3 n=normalize(e.xyy*sd(p+e.xyy)+e.yyx*sd(p+e.yyx)+e.yxy*sd(p+e.yxy)+e.xxx*sd(p+e.xxx));
+vec3 L=normalize(.35*uR+.5*uU+.8*uB);float df=max(dot(n,L),0.);vec3 h=normalize(L+uB);float sp=pow(max(dot(n,h),0.),40.)*.22;
+float fr=pow(1.-max(dot(n,uB),0.),3.)*.12;o=vec4(uCol*(.42+.58*df)+vec3(sp+fr),1.);}`}
+
+function initGL(){const cv=$('gl');gl=cv.getContext('webgl2',{premultipliedAlpha:true,antialias:false});if(!gl)return false;return true}
+function setupProg(){if(glFor===si&&glProg)return true;const vs=`#version 300 es
+in vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`;
+const mk=(t,s)=>{const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS)){console.error(gl.getShaderInfoLog(sh));return null}return sh};
+const v=mk(gl.VERTEX_SHADER,vs),f=mk(gl.FRAGMENT_SHADER,fragSrc());if(!v||!f)return false;const pr=gl.createProgram();gl.attachShader(pr,v);gl.attachShader(pr,f);gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return false;
+glProg=pr;glFor=si;const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const loc=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);return true}
+function renderGL(W,H){const cv=$('gl'),d=devicePixelRatio||1;const w=Math.round(W*d),h=Math.round(H*d);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+if(!gl||!setupProg())return false;gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(glProg);const c=camV(),S=sc3(W,H);
+const u=n=>gl.getUniformLocation(glProg,n);gl.uniform2f(u('uRes'),w,h);gl.uniform1f(u('uS'),S*d);gl.uniform3fv(u('uR'),c.R);gl.uniform3fv(u('uU'),c.U);gl.uniform3fv(u('uB'),c.B);gl.uniform1f(u('uRad'),R.rad);gl.uniform3fv(u('uCol'),P.face.map(v=>v/255));gl.drawArrays(gl.TRIANGLES,0,3);return true}
+function sc3(W,H){return R.s.kind==='sdf'?Math.min(W*0.47,H*0.5)/(R.Rp+R.rt):Math.min(W*0.47,H*0.52)/R.rad}
+
+function visible(p,B){let t=0.03;for(let i=0;i<90;i++){const q=[p[0]+B[0]*t,p[1]+B[1]*t,p[2]+B[2]*t];const d=R.sdf(q);if(d<0.0015)return false;t+=Math.max(d,0.01);if(t>R.rad*2+1)return true}return true}
+
+function draw3(){const ov=$('ov');const[x,W,H]=prep(ov);const c=camV(),S=sc3(W,H);
+const pr=p=>{const q=[p[0]-R.ctr[0],p[1]-R.ctr[1],p[2]-R.ctr[2]];return[W/2+dot3(q,c.R)*S,H/2-dot3(q,c.U)*S,dot3(q,c.B)]};
+if(R.s.kind==='sdf'){$('gl').style.display='block';
+if(viewDirty){const ok=renderGL(W,H);if(!ok){txt(x,'WebGL2 is not available in this browser, so the 3D surface is hidden.',W/2,20,P.mu,12)}
+cache={loops:R.loops.map(L=>L.map(p=>{const s=pr(p);return[s[0],s[1],visible(p,c.B)]})),v:R.vs.map(p=>{const s=pr(p);return[s[0],s[1],visible(p,c.B)]})};viewDirty=false}
+if(mode>=1)cache.loops.forEach((L,li)=>{const col=P.col(li);for(let j=0;j<L.length-1;j++){const a=L[j],b=L[j+1],vis=a[2]&&b[2];x.strokeStyle=col;x.globalAlpha=vis?1:0.4;x.lineWidth=vis?3:1.5;x.setLineDash(vis?[]:[4,4]);x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke()}
+x.setLineDash([]);x.globalAlpha=1;const half=Math.floor(L.length*0.5);let mi=-1;for(let dd=0;dd<half-3&&mi<0;dd++){for(const j of[half-dd,half+dd]){if(j>2&&j<L.length-3&&L[j][2]&&L[j+2][2]){mi=j;break}}}const m=L[Math.max(mi,0)],n=L[Math.max(mi,0)+2];if(mi>=0){head(x,m[0],m[1],n[0]-m[0],n[1]-m[1],col,9);const dx=n[0]-m[0],dy=n[1]-m[1],l=Math.hypot(dx,dy)||1;txt(x,R.s.letters[li],m[0]-dy/l*16,m[1]+dx/l*16,col,14)}});
+cache.v.forEach(v=>{dot(x,v[0],v[1],5,P.fg);if(mode===0)txt(x,'v',v[0]+14,v[1]-12,P.fg,14)});
+if(mode===2){const[k,f]=segOf(T);const p=R.segPt(k,f),s=pr(p),vis=visible(p,c.B);x.globalAlpha=vis?1:0.45;dot(x,s[0],s[1],6,P.fg,P.ring);x.globalAlpha=1}}
+else{$('gl').style.display='none';const prims=[],Lw=[.35*c.R[0]+.5*c.U[0]+.8*c.B[0],.35*c.R[1]+.5*c.U[1]+.8*c.B[1],.35*c.R[2]+.5*c.U[2]+.8*c.B[2]];const ll=Math.hypot(...Lw);
+R.grid.forEach(G=>{const Q=G.map(r=>r.map(pr));for(let i=0;i<R.NU;i++)for(let j=0;j<R.NW;j++){const a=G[i][j],b=G[i+1][j],d=G[i][j+1];const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],w=[d[0]-a[0],d[1]-a[1],d[2]-a[2]];const nx=u[1]*w[2]-u[2]*w[1],ny=u[2]*w[0]-u[0]*w[2],nz=u[0]*w[1]-u[1]*w[0];const l=Math.hypot(nx,ny,nz)||1;
+const sh=0.5+0.5*Math.abs((nx*Lw[0]+ny*Lw[1]+nz*Lw[2])/(l*ll));const q=[Q[i][j],Q[i+1][j],Q[i+1][j+1],Q[i][j+1]];prims.push({d:(q[0][2]+q[1][2]+q[2][2]+q[3][2])/4,k:'f',p:q,c:'rgba('+P.face.map(v=>Math.round(v*sh)).join(',')+',0.72)'})}});
+if(mode>=1)R.loops.forEach((L,li)=>{const col=P.col(li);const Q=L.map(pr);for(let j=0;j<Q.length-1;j++)prims.push({d:(Q[j][2]+Q[j+1][2])/2+0.03,k:'l',a:Q[j],b:Q[j+1],c:col});const mi=Math.floor(Q.length*0.5);prims.push({d:Q[mi][2]+0.04,k:'h',a:Q[mi],b:Q[mi+2],c:col,lab:R.s.letters[li]})});
+R.vs.forEach(v=>{const s=pr(v);prims.push({d:s[2]+0.05,k:'v',a:s})});
+if(mode===2){const[k,f]=segOf(T);const s=pr(R.segPt(k,f));prims.push({d:s[2]+0.06,k:'p',a:s})}
+prims.sort((a,b)=>a.d-b.d);prims.forEach(o=>{if(o.k==='f'){x.fillStyle=o.c;x.beginPath();o.p.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.fill()}
+else if(o.k==='l'){x.strokeStyle=o.c;x.lineWidth=3;x.lineCap='round';x.beginPath();x.moveTo(o.a[0],o.a[1]);x.lineTo(o.b[0],o.b[1]);x.stroke()}
+else if(o.k==='h'){const dx=o.b[0]-o.a[0],dy=o.b[1]-o.a[1],l=Math.hypot(dx,dy)||1;head(x,o.a[0],o.a[1],dx,dy,o.c,9);txt(x,o.lab,o.a[0]-dy/l*16,o.a[1]+dx/l*16,o.c,14)}
+else if(o.k==='v'){dot(x,o.a[0],o.a[1],4.5,P.fg)}else dot(x,o.a[0],o.a[1],6,P.fg,P.ring)});viewDirty=false}
+txt(x,'drag to rotate',W-10,H-12,P.mu,11,'right')}
+
+function homol(){const c=R.d2,nm=R.s.letters;let s='';c.forEach((v,i)=>{if(!v)return;const a=Math.abs(v),t=(a===1?'':a)+nm[i];s+=s?(v<0?' − ':' + ')+t:(v<0?'−':'')+t});if(!s)s='0';
+const g=c.reduce((a,b)=>gcd(a,b),0);const Z=k=>k===1?'ℤ':'ℤ'+sup(k);let H1,H2;
+if(g===0){H1=Z(R.n);H2='ℤ'}else{const parts=[];if(R.n-1>0)parts.push(Z(R.n-1));if(g>1)parts.push('ℤ'+sub(g));H1=parts.join(' ⊕ ')||'0';H2='0'}
+const odd=c.some(v=>v%2!==0),r2=odd?1:0;const Z2=k=>k===0?'0':k===1?'ℤ₂':'ℤ₂'+sup(k);
+return '∂₂F = '+s+'  ·  ∂₁ = 0 (one vertex)  ·  H₁ = '+H1+',  H₂ = '+H2+'  ·  over ℤ₂: H₁ = '+Z2(R.n-r2)+',  H₂ = '+(r2?'0':'ℤ₂')+'  ·  χ = 1 − '+R.n+' + 1 = '+String(2-R.n).replace('-','−')}
+
+function cap(){const w=R.s.word.map(([L,e])=>tok(L,e)).join(' ');let s;
+if(mode===0)s='X⁰: a single 0-cell v. Everything attached later has its boundary sent into what is already built.';
+else if(mode===1)s='X¹: '+R.n+' 1-cells. Each is an interval D¹ whose endpoints ∂D¹ = {0, 1} both go to v, so each closes into a loop. X¹ is a rose of '+R.n+' circles.';
+else{s='X²: one 2-cell, '+(R.N===8||R.N===11||R.N===18?'an ':'a ')+R.N+'-gon (≅ D²). φ walks once around its boundary and spells '+w+' on the rose. All '+R.N+' corners go to v.';if(R.nb>=2&&CUT>0.02)s=R.s.cutText}
+$('cap').textContent=s;$('hom').textContent=homol();$('note').textContent=R.s.note3d}
+
+function ui(){['m0','m1','m2'].forEach((id,i)=>$(id).classList.toggle('on',i===mode));CFG.surfaces.forEach((_,i)=>{const b=$('s'+i);if(b)b.classList.toggle('on',i===si)});
+$('rK').style.display=mode===1?'flex':'none';$('rT').style.display=mode===2?'flex':'none';$('rC').style.display=mode===2&&R.nb>=2?'flex':'none';
+[['kP',pK],['tP',pT],['cP',pC]].forEach(([id,p])=>{$(id).innerHTML=p?ICON_PAUSE:ICON_PLAY;$(id).setAttribute('aria-label',p?'Pause':'Play')});
+$('ttl').textContent=R.s.title;$('sub').textContent=R.s.sub}
+function draw(){P=pal();draw2();draw3();cap()}
+function tick(){if(pT){T=(T+0.0022)%1;$('tS').value=Math.round(T*1000)}if(pC){CUT=Math.min(1,CUT+0.012);$('cS').value=Math.round(CUT*100);if(CUT>=1){pC=false;ui()}}if(pK){K=Math.min(1,K+0.008);$('kS').value=Math.round(K*100);if(K>=1){pK=false;ui()}}draw();if(pT||pC||pK)requestAnimationFrame(tick);else run=false}
+function go(){if(!run){run=true;requestAnimationFrame(tick)}}
+function selectSurface(i){si=i;pT=pC=pK=false;CUT=0;$('cS').value=0;build(i);ui();draw()}
+function init(){const bar=$('surf');if(CFG.surfaces.length>1){CFG.surfaces.forEach((s,i)=>{const b=document.createElement('button');b.className='stp';b.id='s'+i;b.textContent=s.short;b.onclick=()=>selectSurface(i);bar.appendChild(b)})}else bar.style.display='none';
+['m0','m1','m2'].forEach((id,i)=>$(id).onclick=()=>{mode=i;pT=pC=pK=false;if(i===1){K=0;$('kS').value=0}ui();draw()});
+$('kS').oninput=e=>{K=e.target.value/100;draw()};$('tS').oninput=e=>{T=e.target.value/1000;draw()};$('cS').oninput=e=>{CUT=e.target.value/100;draw()};
+$('tP').onclick=()=>{pT=!pT;ui();go()};$('cP').onclick=()=>{if(!pC&&CUT>=1)CUT=0;pC=!pC;ui();go()};$('kP').onclick=()=>{if(!pK&&K>=1)K=0;pK=!pK;ui();go()};
+let drag=null;const ov=$('ov');ov.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];ov.setPointerCapture(e.pointerId);ov.style.cursor='grabbing'});
+ov.addEventListener('pointermove',e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*0.01;pitch=Math.max(-1.55,Math.min(0,pitch+(e.clientY-drag[1])*0.01));drag=[e.clientX,e.clientY];viewDirty=true;P=pal();draw3()});
+ov.addEventListener('pointerup',()=>{drag=null;ov.style.cursor='grab'});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{viewDirty=true;draw()});
+addEventListener('resize',()=>{viewDirty=true;draw()});
+initGL();P=pal();selectSurface(0)}
+init();
+
+</script>
+</body>
+</html>
