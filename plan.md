@@ -3,8 +3,8 @@
 - [ ] 
 
 #### Must-have tasks
-- [ ] Construct the standard periodic lattice and the twisted lattices with shifted boundary identifications from Lab 3.3. Identify the physical qubits, star and plaquette checks, and logical operators.
-- [ ] Write unit tests to verify that the stabilizers commute, the code encodes two logical qubits, and the logical operators have the expected commutation relations. Compute the ranks of the check matrices over $\mathbb{F}_2$.
+- [x] Construct the standard periodic lattice and the twisted lattices with shifted boundary identifications from Lab 3.3. Identify the physical qubits, star and plaquette checks, and logical operators.
+- [x] Write unit tests to verify that the stabilizers commute, the code encodes two logical qubits, and the logical operators have the expected commutation relations. Compute the ranks of the check matrices over $\mathbb{F}_2$.
 - [ ] Prepare a logical ground state using stabilizer measurements and feedback. Inject open and closed Pauli strings and verify their syndromes and logical effects. Include an example in which removing the syndrome still leaves a logical error.
 - [ ] Compute the shortest noncontractible cycles for several lattice geometries. Compare the standard and twisted families at equal distance, and investigate how changing the boundary shift affects the distance at a fixed number of qubits.
 - [ ] Add independent $Z$ errors with probability $p$ and use minimum-weight matching to decode the syndrome. Estimate $p_L^Z$, the probability that either logical $X$ observable is decoded incorrectly.
@@ -57,7 +57,7 @@
 - **Mon Dec 14**
   - [ ] 
 - **Tue Dec 15**
-  - [ ] 
+  - [ ] Report and code from "Tasks" has to be ready
 - **Wed Dec 16**
   - [ ] 
 - **Thu Dec 17**
