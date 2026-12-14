@@ -1,14 +1,4 @@
-
-"""
-Construction of standard and twisted toric lattices.
-
-REMEMBER: (i,j) = (columns,rows)
-
-Provides:
-    toric_lattice(L)
-    twisted_lattice(alpha, delta, beta)
-"""
-
+#REMEMBER: (i,j) = (columns,rows)
 
 # ============================================================
 # STANDARD PERIODIC LATTICE

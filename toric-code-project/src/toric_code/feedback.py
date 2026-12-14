@@ -1,80 +1,11 @@
 
 import stim
 from toric_code.lattice import toric_lattice
+from toric_code.targets_paulis import toric_targets, toric_pauli
 
-"""
-
-"""
 # ============================================================
-# Stim circuit construction
+# GROUND STATE CIRCUIT WITH FEEDBACK
 # ============================================================
-
-def toric_targets(axis, edges):
-    """Convert edge indices into Stim targets for a multi-qubit Pauli product.
-
-    Parameters
-    ----------
-    axis : str
-        Pauli operator, either "X" or "Z".
-    edges : list of int
-        Edge indices on which the Pauli operator acts.
-
-    Returns
-    -------
-    list
-        List of Stim targets representing the multi-qubit Pauli product.
-    """
-
-    if axis not in ("X", "Z"):
-        raise ValueError("Axis must be either 'X' or 'Z'.")
-
-    target = {"X": stim.target_x, "Z": stim.target_z}[axis]
-
-    targets = []
-
-    for edge in edges:
-        if targets:
-            targets.append(stim.target_combiner())
-
-        targets.append(target(edge))
-
-    return targets
-
-
-def toric_pauli(lattice, axis, edges):
-    """Convert an operator support into a Stim Pauli string.
-
-    Parameters
-    ----------
-    lattice : dict
-        Dictionary containing lattice geometry and the total number of edges.
-    axis : str
-        Pauli operator, either "X" or "Z".
-    edges : list of int
-        Edge indices on which the Pauli operator acts.
-
-    Returns
-    -------
-    stim.PauliString
-        Pauli string of length n, with the specified operator acting
-        on the selected edges and identity operators elsewhere.
-    """
-
-    if axis not in ("X", "Z"):
-        raise ValueError("Axis must be either 'X' or 'Z'.")
-
-    pauli = stim.PauliString(lattice["n"])
-
-    for edge in edges:
-        if not 0 <= edge < lattice["n"]:
-            raise ValueError(
-                f"Edge index {edge} is outside the range 0 to {lattice['n'] - 1}."
-            )
-
-        pauli[edge] = axis
-
-    return pauli
-
 
 def toric_ground_circuit(lattice, initial_state):
     """Prepare a toric-code logical ground state using stabilizer measurements
@@ -154,7 +85,7 @@ def toric_ground_circuit(lattice, initial_state):
 
 
 # ============================================================
-# Syndrome extraction
+# SYNDROME EXTRACTION
 # ============================================================
 
 def toric_syndrome(simulator, checks, lattice):
@@ -183,7 +114,7 @@ def toric_syndrome(simulator, checks, lattice):
 
 
 # ============================================================
-# Stabilizer and logical operators
+# STABILIZER AND LOGICAL OPERATORS
 # ============================================================
 
 U = toric_lattice(3)
@@ -209,9 +140,6 @@ toric_Z_u = [
 ]
 
 
-# ============================================================
-# Ground-state preparation
-# ============================================================
 
 toric_ground_u = stim.TableauSimulator(seed=123)
 toric_ground_u.do(toric_ground_circuit(U, "0"))

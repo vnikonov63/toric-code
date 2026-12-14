@@ -1,14 +1,8 @@
-
-"""Binary representations and consistency checks for toric-code operators.
-
-Provides:
-    binary_matrix(supports, n)
-    rank_f2(matrix)
-    check_code(lattice)
-"""
-
 import numpy as np
 
+# ============================================================
+# BINARY MATRIX CONSTRUCTION
+# ============================================================
 
 def binary_matrix(supports, n):
     """Convert operator supports into a binary matrix.
@@ -30,6 +24,9 @@ def binary_matrix(supports, n):
 
     return matrix
 
+# ============================================================
+# RANK OVER F2 
+# ============================================================
 
 def rank_f2(matrix):
     """Calculate the rank of a matrix over the binary field GF(2)."""
@@ -61,6 +58,9 @@ def rank_f2(matrix):
 
     return rank
 
+# ============================================================
+# COMMUTATION RELATIONS
+# ============================================================
 
 def check_code(lattice):
     """Check commutation relations and calculate the number of logical qubits.

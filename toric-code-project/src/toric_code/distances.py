@@ -6,7 +6,7 @@ from toric_code.lattice import twisted_lattice
 
 
 # ============================================================
-# Shortest non-contractible cycle
+# SHORTEST NON-CONTRACTIBLE CYCLE
 # ============================================================
 
 def distance(lattice):
@@ -46,7 +46,7 @@ def distance(lattice):
 
 
 # ============================================================
-# Distance as a function of the twist parameter
+# DISTANCE AS A FUNCTION OF TWIST PARAMETER
 # ============================================================
 
 def calculate_distances(geometries, betas):
@@ -87,7 +87,7 @@ def calculate_distances(geometries, betas):
 
 
 # ============================================================
-# Plotting
+# PLOT DISTANCES
 # ============================================================
 
 def plot_distances(geometries, betas, distances):
@@ -136,6 +136,17 @@ def plot_distances(geometries, betas, distances):
 
     ax.xaxis.set_major_locator(MultipleLocator(1))
     ax.yaxis.set_major_locator(MultipleLocator(1))
+    
+    ax.set(
+    xlabel=r"Twist parameter $\beta$",
+    ylabel=r"Distance $d$",
+    )
+
+    ax.set_title(
+    "Code distance for different lattice geometries",
+    fontsize=10,
+    fontweight="bold",
+    )
 
     ax.set(
         xlabel=r"Twist parameter $\beta$",
