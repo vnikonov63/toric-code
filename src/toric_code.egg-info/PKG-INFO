@@ -1,0 +1,11 @@
+Metadata-Version: 2.4
+Name: toric-code
+Version: 0.1.0
+Summary: Toric code simulation project
+Requires-Python: >=3.9
+Requires-Dist: numpy
+Requires-Dist: matplotlib
+Requires-Dist: stim
+Requires-Dist: pymatching
+Provides-Extra: test
+Requires-Dist: pytest; extra == "test"

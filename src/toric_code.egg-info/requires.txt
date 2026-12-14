@@ -1,0 +1,7 @@
+numpy
+matplotlib
+stim
+pymatching
+
+[test]
+pytest

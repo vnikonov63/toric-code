@@ -8,6 +8,15 @@ name = "toric-code"
 version = "0.1.0"
 description = "Toric code simulation project"
 requires-python = ">=3.9"
+dependencies = [
+    "numpy",
+    "matplotlib",
+    "stim",
+    "pymatching",
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
