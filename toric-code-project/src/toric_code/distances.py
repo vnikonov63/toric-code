@@ -122,9 +122,7 @@ def plot_distances(geometries, betas, distances):
         zip(geometries, distances)
     ):
         label = (
-            rf"Standard periodic torus ($\alpha={alpha}$, $\delta={delta}$)"
-            if i == 0
-            else rf"Twisted torus ($\alpha={alpha}$, $\delta={delta}$)"
+            rf"$\alpha={alpha}$  $\delta={delta}$"
         )
 
         ax.plot(
