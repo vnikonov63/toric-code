@@ -15,13 +15,15 @@ def test_logical_error_rate_without_noise():
 
     circuit = memory_circuit(lattice, p=0.0, q=0.0, rounds=2)
 
-    p_L = logical_error_rate(
+    p_L, failures, shots = logical_error_rate(
         circuit,
         max_shots=100,
         seed=123,
     )
 
     assert p_L == 0.0
+    assert failures == 0
+    assert shots == 100
 
 
 def test_logical_error_rate_range():
@@ -32,10 +34,13 @@ def test_logical_error_rate_range():
 
     circuit = memory_circuit(lattice, p=0.01, q=0.0, rounds=2)
 
-    p_L = logical_error_rate(
+    p_L, failures, shots = logical_error_rate(
         circuit,
         max_shots=100,
         seed=123,
     )
 
     assert 0.0 <= p_L <= 1.0
+    assert 0 <= failures <= shots
+    assert shots == 100
+    assert p_L == failures / shots

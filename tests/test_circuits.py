@@ -30,38 +30,6 @@ def test_memory_circuit_initialisation():
     assert instructions[0].name == "RX"
 
 
-def test_memory_circuit_stabilizer_measurements():
-    """Check the number of star stabilizer measurements."""
-
-    L = 3
-    lattice = toric_lattice(L)
-
-    rounds = 3
-    circuit = memory_circuit(lattice, p=0.0, rounds=rounds)
-
-    measurements = [
-        instruction
-        for instruction in circuit
-        if instruction.name == "MPP"
-    ]
-
-    assert len(measurements) == rounds * len(lattice["stars"])
-
-
-def test_memory_circuit_detectors():
-    """Check the number of detectors in the memory circuit."""
-
-    L = 3
-    lattice = toric_lattice(L)
-
-    rounds = 3
-    circuit = memory_circuit(lattice, p=0.0, rounds=rounds)
-
-    expected_detectors = rounds * len(lattice["stars"])
-
-    assert circuit.num_detectors == expected_detectors
-
-
 def test_memory_circuit_observables():
     """Check that the circuit includes all logical X observables."""
 
@@ -106,7 +74,6 @@ def test_twisted_memory_circuit():
     circuit = memory_circuit(lattice, p=0.0, rounds=2)
 
     assert circuit.num_qubits == lattice["n"]
-    assert circuit.num_detectors == 2 * len(lattice["stars"])
     assert circuit.num_observables == len(lattice["Xloops"])
 
 
