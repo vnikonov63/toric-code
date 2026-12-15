@@ -2,47 +2,7 @@
 import matplotlib.pyplot as plt
 from matplotlib.ticker import MultipleLocator
 
-from toric_code.lattice import twisted_lattice
-
-
-# ============================================================
-# SHORTEST NON-CONTRACTIBLE CYCLE
-# ============================================================
-
-def distance(lattice):
-    """Calculate the length of the shortest non-contractible cycle.
-    
-        Parameters
-    ----------
-    lattice : dict
-        Dictionary describing the twisted torus geometry.
-
-    Returns
-    -------
-    int
-        Length of the shortest non-contractible cycle.
-    """
-
-    alpha = lattice["alpha"]
-    delta = lattice["delta"]
-    beta = lattice["beta"]
-
-    # The vertical loop is unaffected by the twist.
-    best = delta
-
-    # Only values of m satisfying m * alpha <= delta can improve the bound.
-    for m in range(1, delta // alpha + 1):
-
-        # Vertical displacement after crossing the twisted boundary m times.
-        remainder = (m * beta) % delta
-
-        # Shortest vertical displacement back to the starting point.
-        vertical = min(remainder, delta - remainder)
-
-        # Total cycle length.
-        best = min(best, m * alpha + vertical)
-
-    return best
+from toric_code.core import shortest_loop
 
 
 # ============================================================
@@ -78,8 +38,7 @@ def calculate_distances(geometries, betas):
         geometry_distances = []
 
         for beta in betas:
-            lattice = twisted_lattice(alpha, delta, beta)
-            geometry_distances.append(distance(lattice))
+            geometry_distances.append(shortest_loop(alpha, delta, beta))
 
         distances.append(geometry_distances)
 

@@ -5,10 +5,14 @@ import numpy as np
 # ============================================================
 
 def binary_matrix(supports, n):
-    """Convert operator supports into a binary matrix.
+    """Convert operator supports into a binary check matrix matrix.
 
     Each row represents one operator and each column represents one edge.
     An edge appearing twice in a support cancels modulo 2.
+
+    ### Example 
+    The support of an operator is the set of qubits it acts on non-trivially. 
+    Consider Z_0IIIZ_4Z_5I has support {0, 4, 5}
     """
 
     matrix = np.zeros((len(supports), n), dtype=np.uint8)
@@ -62,19 +66,24 @@ def rank_f2(matrix):
 # COMMUTATION RELATIONS
 # ============================================================
 
-def check_code(lattice):
+def check_code(code):
     """Check commutation relations and calculate the number of logical qubits.
 
+    Parameters
+    ----------
+    code : ToricCode
+        The code whose check matrices are verified.
+
     Assumes two independent logical X operators and two independent
-    logical Z operators, paired in the order given by the lattice.
+    logical Z operators, paired in the order given by the code.
     """
 
-    n = lattice["n"]
+    n = code.n
 
-    A = binary_matrix(lattice["stars"], n)
-    B = binary_matrix(lattice["faces"], n)
-    Xloops = binary_matrix(lattice["Xloops"], n)
-    Zloops = binary_matrix(lattice["Zloops"], n)
+    A = code.HX          # X-type star checks
+    B = code.HZ          # Z-type plaquette checks
+    Xloops = code.LX     # logical X operators
+    Zloops = code.LZ     # logical Z operators
 
     # Check the number of logical operators.
     if Xloops.shape[0] != 2 or Zloops.shape[0] != 2:
@@ -82,7 +91,7 @@ def check_code(lattice):
 
     # X-type and Z-type stabilizers must commute.
     if np.any((A @ B.T) % 2):
-        raise ValueError("Star and face stabilizers do not all commute.")
+        raise ValueError("Star and plaquette stabilizers do not all commute.")
 
     # X-type stabilizers must commute with logical Z operators.
     if np.any((A @ Zloops.T) % 2):
@@ -90,7 +99,7 @@ def check_code(lattice):
 
     # Z-type stabilizers must commute with logical X operators.
     if np.any((B @ Xloops.T) % 2):
-        raise ValueError("Face stabilizers do not commute with logical X operators.")
+        raise ValueError("Plaquette stabilizers do not commute with logical X operators.")
 
     # Logical X and Z operators must have the expected
     # commutation and anticommutation relations.

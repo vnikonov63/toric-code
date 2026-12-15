@@ -1,20 +1,20 @@
 
 import stim
-from toric_code.lattice import toric_lattice
+from toric_code.core import ToricCode
 from toric_code.targets_paulis import toric_targets, toric_pauli
 
 # ============================================================
 # GROUND STATE CIRCUIT WITH FEEDBACK
 # ============================================================
 
-def toric_ground_circuit(lattice, initial_state):
+def toric_ground_circuit(code, initial_state):
     """Prepare a toric-code logical ground state using stabilizer measurements
     and measurement-based feedback.
 
     Parameters
     ----------
-    lattice : dict
-        Dictionary containing lattice geometry and operator supports.
+    code : ToricCode
+        The code providing the lattice geometry and operator supports.
     initial_state : str
         Initial physical qubit state, either "0" or "+".
 
@@ -32,28 +32,28 @@ def toric_ground_circuit(lattice, initial_state):
     if initial_state == "0":
 
         # Prepare all physical qubits in |0>.
-        circuit.append("RZ", range(lattice["n"]))
+        circuit.append("RZ", range(code.n))
 
         # Measure all X-type star stabilizers.
-        for star in lattice["stars"]:
+        for star in code.star_checks:
             circuit.append("MPP", toric_targets("X", star))
 
-        n_measurements = len(lattice["stars"])
+        n_measurements = len(code.star_checks)
 
     else:
 
         # Prepare all physical qubits in |+>.
-        circuit.append("RX", range(lattice["n"]))
+        circuit.append("RX", range(code.n))
 
-        # Measure all Z-type face stabilizers.
-        for face in lattice["faces"]:
-            circuit.append("MPP", toric_targets("Z", face))
+        # Measure all Z-type plaquette stabilizers.
+        for plaquette in code.plaquette_checks:
+            circuit.append("MPP", toric_targets("Z", plaquette))
 
-        n_measurements = len(lattice["faces"])
+        n_measurements = len(code.plaquette_checks)
 
     # Apply measurement-dependent corrections to obtain the desired
     # stabilizer eigenvalues.
-    for index, (i, j) in enumerate(lattice["sites"]):
+    for index, (i, j) in enumerate(code.vertices):
 
         outcome = stim.target_rec(-n_measurements + index)
 
@@ -61,8 +61,8 @@ def toric_ground_circuit(lattice, initial_state):
 
             # Path from star (i,j) to the reference star (0,0).
             path = (
-                [lattice["h"](x, j) for x in range(i)]
-                + [lattice["v"](0, y) for y in range(j)]
+                [code.h(x, j) for x in range(i)]
+                + [code.v(0, y) for y in range(j)]
             )
 
             # Apply conditional Z corrections.
@@ -71,10 +71,10 @@ def toric_ground_circuit(lattice, initial_state):
 
         else:
 
-            # Dual path from face (i,j) to the reference face (0,0).
+            # Dual path from plaquette (i,j) to the reference plaquette (0,0).
             path = (
-                [lattice["v"](x, j) for x in range(1, i + 1)]
-                + [lattice["h"](0, y) for y in range(1, j + 1)]
+                [code.v(x, j) for x in range(1, i + 1)]
+                + [code.h(0, y) for y in range(1, j + 1)]
             )
 
             # Apply conditional X corrections.
@@ -88,7 +88,7 @@ def toric_ground_circuit(lattice, initial_state):
 # SYNDROME EXTRACTION
 # ============================================================
 
-def toric_syndrome(simulator, checks, lattice):
+def toric_syndrome(simulator, checks, code):
     """Identify the positions of defects in the toric-code lattice.
 
     Parameters
@@ -97,8 +97,8 @@ def toric_syndrome(simulator, checks, lattice):
         Simulator containing the quantum state.
     checks : list
         Stabilizer observables to be measured.
-    lattice : dict
-        Dictionary containing the lattice geometry.
+    code : ToricCode
+        The code providing the lattice geometry.
 
     Returns
     -------
@@ -107,8 +107,8 @@ def toric_syndrome(simulator, checks, lattice):
     """
 
     return [
-        site
-        for site, check in zip(lattice["sites"], checks)
+        vertex
+        for vertex, check in zip(code.vertices, checks)
         if simulator.peek_observable_expectation(check) == -1
     ]
 
@@ -117,26 +117,26 @@ def toric_syndrome(simulator, checks, lattice):
 # STABILIZER AND LOGICAL OPERATORS
 # ============================================================
 
-U = toric_lattice(3)
+U = ToricCode(3)
 
 toric_A_u = [
     toric_pauli(U, "X", edges)
-    for edges in U["stars"]
+    for edges in U.star_checks
 ]
 
 toric_B_u = [
     toric_pauli(U, "Z", edges)
-    for edges in U["faces"]
+    for edges in U.plaquette_checks
 ]
 
 toric_X_u = [
     toric_pauli(U, "X", edges)
-    for edges in U["Xloops"]
+    for edges in U.Xloops
 ]
 
 toric_Z_u = [
     toric_pauli(U, "Z", edges)
-    for edges in U["Zloops"]
+    for edges in U.Zloops
 ]
 
 
@@ -155,8 +155,8 @@ toric_damaged_open_u = toric_ground_u.copy()
 toric_damaged_open_u.do(stim.Circuit("X 9 15"))
 
 X_edges_open_u = [
-    U["v"](0, 0),
-    U["v"](2, 0)
+    U.v(0, 0),
+    U.v(2, 0)
 ]
 
 # Extract the syndrome.
@@ -214,9 +214,9 @@ toric_damaged_closed_u = toric_ground_u.copy()
 toric_damaged_closed_u.do(stim.Circuit("X 9 12 15"))
 
 X_edges_closed_u = [
-    U["v"](0, 0),
-    U["v"](1, 0),
-    U["v"](2, 0)
+    U.v(0, 0),
+    U.v(1, 0),
+    U.v(2, 0)
 ]
 
 # Extract the syndrome.

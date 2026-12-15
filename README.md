@@ -23,8 +23,39 @@ pytest
 To run one test file or a single test:
 
 ```
-pytest tests/test_lattice.py
-pytest tests/test_lattice.py::test_standard_lattice_edges
+pytest tests/test_circuits.py
+pytest tests/test_circuits.py::test_memory_circuit_qubits
 ```
 
 The source code is in `src/toric_code/` and the tests are in `tests/`. For a quick tour of the library, open `notebooks/getting_started.ipynb` (you may need `pip install jupyter` first). Old notebooks and notes are in `Archive/`.
+
+## The `ToricCode` class
+
+Everything in the package revolves around one object. `ToricCode` owns the geometry — the vertices, the qubits on the edges, the star and plaquette stabilizers, the logical loops, and the binary check matrices built from them — and every other module takes a `ToricCode` and does something with it.
+
+```python
+from toric_code import ToricCode, check_code, memory_circuit
+
+code = ToricCode(3)                 # the [[18, 2, 3]] square torus
+code = ToricCode(4, 8, 4)           # 4 columns, 8 rows, twist 4
+print(code)                         # ToricCode(alpha=4, delta=8, beta=4)  [[64, 2, 8]]
+
+code.draw()                         # the lattice with each qubit on its edge
+check_code(code)                    # verify the commutation relations and that k = 2
+circuit = memory_circuit(code, p=0.05, rounds=2)
+```
+
+`ToricCode(alpha, delta, beta)` builds a torus of `alpha` columns by `delta` rows, where walking off the right edge brings you back on the left `beta` rows lower. `beta = 0` is the ordinary torus and `ToricCode(L)` is the usual square one.
+
+| | |
+|---|---|
+| `n`, `k`, `d` | code parameters; `code_parameters()` formats them as `[[n, k, d]]` |
+| `vertices`, `ends` | lattice coordinates and the two endpoints of each qubit |
+| `star_checks`, `plaquette_checks` | X-type and Z-type stabilizer supports |
+| `Xloops`, `Zloops` | the two logical X and two logical Z loops |
+| `HX`, `HZ`, `LX`, `LZ` | the same data as binary matrices over GF(2) |
+| `h(x, y)`, `v(x, y)`, `vertex(x, y)`, `edge(q)` | moving between coordinates and qubit indices |
+| `stars_of(q)`, `plaquettes_of(q)` | the checks containing a given qubit |
+| `draw()`, `draw_tiled()` | print the lattice, optionally tiled to show the twist |
+
+The class lives in `toric_code/core.py`. Two modules are kept out of the top-level namespace and must be imported by hand: `toric_code.distances` (pulls in matplotlib) and `toric_code.feedback` (runs a demonstration on import).

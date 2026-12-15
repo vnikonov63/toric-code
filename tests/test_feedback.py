@@ -1,7 +1,7 @@
 
 import stim
 
-from toric_code.lattice import toric_lattice
+from toric_code import ToricCode
 from toric_code.feedback import toric_targets, toric_pauli, toric_ground_circuit, toric_syndrome
 
 
@@ -9,10 +9,10 @@ from toric_code.feedback import toric_targets, toric_pauli, toric_ground_circuit
 # Test helpers
 # ============================================================
 
-def make_lattice():
-    """Create a 2x2 toric lattice."""
+def make_code():
+    """Create a 2x2 toric code."""
 
-    return toric_lattice(2)
+    return ToricCode(2)
 
 
 def make_simulator():
@@ -64,7 +64,7 @@ def test_toric_targets_single_edge():
 def test_toric_pauli_x():
     """Check that X operators are applied to the correct edges."""
 
-    pauli = toric_pauli(make_lattice(), "X", [0, 2])
+    pauli = toric_pauli(make_code(), "X", [0, 2])
 
     assert pauli == stim.PauliString("XIXIIIII")
 
@@ -72,7 +72,7 @@ def test_toric_pauli_x():
 def test_toric_pauli_z():
     """Check that Z operators are applied to the correct edges."""
 
-    pauli = toric_pauli(make_lattice(), "Z", [1, 3])
+    pauli = toric_pauli(make_code(), "Z", [1, 3])
 
     assert pauli == stim.PauliString("IZIZIIII")
 
@@ -80,7 +80,7 @@ def test_toric_pauli_z():
 def test_toric_pauli_empty():
     """Check that an empty support produces the identity."""
 
-    pauli = toric_pauli(make_lattice(), "X", [])
+    pauli = toric_pauli(make_code(), "X", [])
 
     assert pauli == stim.PauliString("IIIIIIII")
 
@@ -92,7 +92,7 @@ def test_toric_pauli_empty():
 def test_toric_ground_circuit_zero():
     """Check ground-state preparation starting from |0>."""
 
-    circuit = toric_ground_circuit(make_lattice(), "0")
+    circuit = toric_ground_circuit(make_code(), "0")
 
     assert isinstance(circuit, stim.Circuit)
     assert circuit[0] == stim.Circuit("RZ 0 1 2 3 4 5 6 7")[0]
@@ -101,7 +101,7 @@ def test_toric_ground_circuit_zero():
 def test_toric_ground_circuit_plus():
     """Check ground-state preparation starting from |+>."""
 
-    circuit = toric_ground_circuit(make_lattice(), "+")
+    circuit = toric_ground_circuit(make_code(), "+")
 
     assert isinstance(circuit, stim.Circuit)
     assert circuit[0] == stim.Circuit("RX 0 1 2 3 4 5 6 7")[0]
@@ -114,16 +114,16 @@ def test_toric_ground_circuit_plus():
 def test_toric_syndrome_no_defects():
     """Check that no defects are detected in a clean state."""
 
-    lattice = make_lattice()
+    code = make_code()
     simulator = make_simulator()
 
-    # Measure the face stabilizers.
+    # Measure the plaquette stabilizers.
     checks = [
-        toric_pauli(lattice, "Z", face)
-        for face in lattice["faces"]
+        toric_pauli(code, "Z", plaquette)
+        for plaquette in code.plaquette_checks
     ]
 
-    syndrome = toric_syndrome(simulator, checks, lattice)
+    syndrome = toric_syndrome(simulator, checks, code)
 
     assert syndrome == []
 
@@ -131,24 +131,24 @@ def test_toric_syndrome_no_defects():
 def test_toric_syndrome_with_defects():
     """Check that defects are correctly identified."""
 
-    lattice = make_lattice()
+    code = make_code()
     simulator = make_simulator()
 
     # Apply an X error to the first physical qubit.
     simulator.do(stim.Circuit("X 0"))
 
     checks = [
-        toric_pauli(lattice, "Z", face)
-        for face in lattice["faces"]
+        toric_pauli(code, "Z", plaquette)
+        for plaquette in code.plaquette_checks
     ]
 
-    syndrome = toric_syndrome(simulator, checks, lattice)
+    syndrome = toric_syndrome(simulator, checks, code)
 
-    # Every face containing edge 0 should have a defect.
+    # Every plaquette containing edge 0 should have a defect.
     expected_syndrome = [
-        lattice["sites"][i]
-        for i, face in enumerate(lattice["faces"])
-        if 0 in face
+        code.vertices[i]
+        for i, plaquette in enumerate(code.plaquette_checks)
+        if 0 in plaquette
     ]
 
     assert syndrome == expected_syndrome
@@ -157,9 +157,9 @@ def test_toric_syndrome_with_defects():
 def test_toric_syndrome_empty_checks():
     """Check that an empty list of checks returns no defects."""
 
-    lattice = make_lattice()
+    code = make_code()
     simulator = make_simulator()
 
-    syndrome = toric_syndrome(simulator, [], lattice)
+    syndrome = toric_syndrome(simulator, [], code)
 
     assert syndrome == []

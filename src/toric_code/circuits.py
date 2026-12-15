@@ -6,15 +6,14 @@ from toric_code.targets_paulis import toric_targets
 # MEMORY CIRCUIT
 # ============================================================
 
-def memory_circuit(lattice, p, q=0.0, rounds=1):
+def memory_circuit(code, p, q=0.0, rounds=1):
     """
     Construct a memory circuit for the toric code.
 
     Parameters
     ----------
-    lattice : dict
-        Dictionary containing lattice geometry, stabilizers and logical
-        operators.
+    code : ToricCode
+        The code providing the stabilizers and logical operators.
     p : float
         Probability of a physical Z error.
     q : float
@@ -28,9 +27,9 @@ def memory_circuit(lattice, p, q=0.0, rounds=1):
         Constructed memory circuit.
     """
 
-    # Initialise circuit and lattice parameters
-    n = lattice["n"]
-    m = len(lattice["stars"])
+    # Initialise circuit and code parameters
+    n = code.n
+    m = len(code.star_checks)
     circuit = stim.Circuit()
 
     # Prepare physical qubits in the |+> state
@@ -43,7 +42,7 @@ def memory_circuit(lattice, p, q=0.0, rounds=1):
         circuit.append("Z_ERROR", range(n), p)
 
         # Measure star stabilizers
-        for star in lattice["stars"]:
+        for star in code.star_checks:
             circuit.append("MPP", toric_targets("X", star), q)
 
         # Add detectors for changes in stabilizer outcomes
@@ -61,13 +60,13 @@ def memory_circuit(lattice, p, q=0.0, rounds=1):
 
     # Add detectors comparing final measurements with the last
     # stabilizer measurement round
-    for k, star in enumerate(lattice["stars"]):
+    for k, star in enumerate(code.star_checks):
         records = [stim.target_rec(-n + edge) for edge in star]
         records.append(stim.target_rec(-n - m + k))
         circuit.append("DETECTOR", records)
 
     # Include logical X observables
-    for logical_id, edges in enumerate(lattice["Xloops"]):
+    for logical_id, edges in enumerate(code.Xloops):
         records = [stim.target_rec(-n + edge) for edge in edges]
         circuit.append("OBSERVABLE_INCLUDE", records, logical_id)
 

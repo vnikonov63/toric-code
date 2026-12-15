@@ -36,13 +36,13 @@ def toric_targets(axis, edges):
     return targets
 
 
-def toric_pauli(lattice, axis, edges):
+def toric_pauli(code, axis, edges):
     """Convert an operator support into a Stim Pauli string.
 
     Parameters
     ----------
-    lattice : dict
-        Dictionary containing lattice geometry and the total number of edges.
+    code : ToricCode
+        The code providing the total number of qubits.
     axis : str
         Pauli operator, either "X" or "Z".
     edges : list of int
@@ -58,12 +58,12 @@ def toric_pauli(lattice, axis, edges):
     if axis not in ("X", "Z"):
         raise ValueError("Axis must be either 'X' or 'Z'.")
 
-    pauli = stim.PauliString(lattice["n"])
+    pauli = stim.PauliString(code.n)
 
     for edge in edges:
-        if not 0 <= edge < lattice["n"]:
+        if not 0 <= edge < code.n:
             raise ValueError(
-                f"Edge index {edge} is outside the range 0 to {lattice['n'] - 1}."
+                f"Edge index {edge} is outside the range 0 to {code.n - 1}."
             )
 
         pauli[edge] = axis

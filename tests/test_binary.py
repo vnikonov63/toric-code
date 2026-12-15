@@ -1,8 +1,7 @@
 
 import numpy as np
 
-from toric_code.lattice import toric_lattice
-from toric_code.binary import binary_matrix, rank_f2, check_code
+from toric_code import ToricCode, binary_matrix, rank_f2, check_code
 
 
 # ============================================================
@@ -47,9 +46,9 @@ def test_check_code():
     """Check the stabilizer ranks and number of logical qubits of the toric code."""
 
     L = 3
-    lattice = toric_lattice(L)
+    code = ToricCode(L)
 
-    result = check_code(lattice)
+    result = check_code(code)
 
     assert result["n"] == 2 * L**2
     assert result["rank_A"] == L**2 - 1
