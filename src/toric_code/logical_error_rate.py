@@ -1,5 +1,6 @@
 import pymatching
 import numpy as np
+import sinter
 
 # ============================================================
 # LOGICAL ERROR RATE
@@ -31,8 +32,8 @@ def logical_error_rate(
 
     Returns
     -------
-    float
-        Estimated logical error rate.
+    Tuple
+        Estimated logical error rate, number of errors, number of shots.
     """
 
     # Construct detector error model and decoder
@@ -68,3 +69,23 @@ def logical_error_rate(
     p_L = failures / shots
 
     return p_L, failures, shots
+
+
+# ============================================================
+# LOGICAL ERROR RATE
+# ============================================================
+
+# Calculates statistical uncertainty using likelihood-ratio 
+# interval. 
+# It highlights probabilities whose likelihood is within a 
+# factor of 1000 of the maximum likelihood.
+
+def logical_error_interval(errors, shots):
+
+    fit = sinter.fit_binomial(
+        num_shots=shots,
+        num_hits=errors,
+        max_likelihood_factor=1000
+    )
+
+    return fit.low, fit.best, fit.high
