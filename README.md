@@ -34,14 +34,13 @@ The source code is in `src/toric_code/`, the experiments in `src/toric_code/expe
 Everything in the package revolves around one object. `ToricCode` owns the geometry — the vertices, the qubits on the edges, the star and plaquette stabilizers, the logical loops, and the binary check matrices built from them — and every other module takes a `ToricCode` and does something with it.
 
 ```python
-from toric_code import ToricCode, check_code, memory_circuit
+from toric_code import ToricCode, memory_circuit
 
 code = ToricCode(3)                 # the [[18, 2, 3]] square torus
 code = ToricCode(4, 8, 4)           # 4 columns, 8 rows, twist 4
 print(code)                         # ToricCode(alpha=4, delta=8, beta=4)  [[64, 2, 8]]
 
 code.draw()                         # the lattice with each qubit on its edge
-check_code(code)                    # verify the commutation relations and that k = 2
 circuit = memory_circuit(code, p=0.05, rounds=2)
 ```
 
@@ -58,7 +57,7 @@ circuit = memory_circuit(code, p=0.05, rounds=2)
 | `stars_of(q)`, `plaquettes_of(q)` | the checks containing a given qubit |
 | `draw()`, `draw_tiled()` | print the lattice, optionally tiled to show the twist |
 
-The class lives in `toric_code/core.py`. Two parts of the package are kept out of the top-level namespace and must be imported by hand: `toric_code.experiments` (pulls in matplotlib) and `toric_code.feedback` (runs a demonstration on import).
+The class lives in `toric_code/core.py`. Experiments are kept out of the top-level namespace and must be imported by hand, because they pull in matplotlib.
 
 ## Experiments
 

@@ -1,5 +1,4 @@
 import numpy as np
-from toric_code.binary import binary_matrix
 
 
 # ============================================================
@@ -198,3 +197,66 @@ def shortest_loop(alpha, delta, beta):
         best = min(best, m * alpha + min(r, delta - r))
 
     return best
+
+
+# ============================================================
+# BINARY MATRIX CONSTRUCTION
+# ============================================================
+
+def binary_matrix(supports, n):
+    """Convert operator supports into a binary check matrix matrix.
+
+    Each row represents one operator and each column represents one edge.
+    An edge appearing twice in a support cancels modulo 2.
+
+    ### Example 
+    The support of an operator is the set of qubits it acts on non-trivially. 
+    Consider Z_0IIIZ_4Z_5I has support {0, 4, 5}
+    """
+
+    matrix = np.zeros((len(supports), n), dtype=np.uint8)
+
+    for row, edges in enumerate(supports):
+        for edge in edges:
+            if not 0 <= edge < n:
+                raise ValueError(
+                    f"Edge index {edge} is outside the range 0 to {n - 1}."
+                )
+
+            matrix[row, edge] ^= 1
+
+    return matrix
+
+# ============================================================
+# RANK OVER F2 
+# ============================================================
+
+def rank_f2(matrix):
+    """Calculate the rank of a matrix over the binary field GF(2)."""
+
+    matrix = np.asarray(matrix, dtype=np.uint8).copy() % 2
+
+    n_rows, n_columns = matrix.shape
+    rank = 0
+
+    for column in range(n_columns):
+
+        pivots = np.flatnonzero(matrix[rank:, column])
+
+        if len(pivots) == 0:
+            continue
+
+        pivot = rank + pivots[0]
+
+        matrix[[rank, pivot]] = matrix[[pivot, rank]]
+
+        for row in range(rank + 1, n_rows):
+            if matrix[row, column] != 0:
+                matrix[row] ^= matrix[rank]
+
+        rank += 1
+
+        if rank == n_rows:
+            break
+
+    return rank

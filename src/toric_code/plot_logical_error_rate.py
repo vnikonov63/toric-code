@@ -6,7 +6,7 @@ import sinter
 from toric_code.logical_error_rate import logical_error_rate
 from toric_code import ToricCode
 from toric_code.core import shortest_loop
-from toric_code.circuits import memory_circuit
+from toric_code.stim_interface import memory_circuit
 
 
 

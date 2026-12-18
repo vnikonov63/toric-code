@@ -14,4 +14,5 @@ Experiments pull in matplotlib and are deliberately kept out of the top-level
 ``notebooks/getting_started.ipynb``.
 
     distance_vs_twist    code distance as a function of the twist parameter
+    error_strings        open and closed Pauli strings, and logical errors
 """

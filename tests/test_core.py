@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from toric_code import ToricCode, shortest_loop
+from toric_code import ToricCode, shortest_loop, binary_matrix, rank_f2
 
 
 # ============================================================
@@ -180,3 +180,132 @@ def test_shortest_loop_degenerate():
     """Check that the formula still answers for geometries ToricCode refuses."""
 
     assert shortest_loop(1, 6, 0) == 1
+
+
+def test_distance_standard_torus():
+    """Check the distance of a standard periodic torus."""
+
+    assert shortest_loop(5, 5, 7) == 5
+
+
+def test_distance_zero_twist():
+    """Check the distance when there is no twist."""
+
+    assert shortest_loop(5, 10, 0) == 5
+
+
+def test_distance_twisted_torus():
+    """Check the distance for a twisted torus."""
+
+    assert shortest_loop(5, 10, 5) == 10
+
+
+def test_distance_multiple_crossings():
+    """Check that cycles with multiple boundary crossings are considered."""
+
+    assert shortest_loop(5, 20, 10) == 10
+
+
+def test_distance_matches_code():
+    """Check that ToricCode reports the same distance as shortest_loop."""
+
+    for alpha, delta, beta in [(5, 5, 0), (5, 10, 5), (4, 8, 4), (2, 5, 2)]:
+        assert ToricCode(alpha, delta, beta).d == shortest_loop(alpha, delta, beta)
+
+
+# ============================================================
+# Tests for binary_matrix
+# ============================================================
+
+def test_binary_matrix():
+    """Check that stabilizer supports are correctly converted into a binary matrix."""
+
+    supports = [[0, 1, 2], [1, 2, 2]]
+    matrix = binary_matrix(supports, 4)
+
+    expected = np.array([
+        [1, 1, 1, 0],
+        [0, 1, 0, 0],
+    ], dtype=np.uint8)
+
+    assert np.array_equal(matrix, expected)
+
+
+# ============================================================
+# Tests for rank_f2
+# ============================================================
+
+def test_rank_f2():
+    """Check that the rank is correctly calculated over F_2."""
+
+    matrix = np.array([
+        [1, 0, 1],
+        [0, 1, 1],
+        [1, 1, 0],
+    ])
+
+    assert rank_f2(matrix) == 2
+
+
+# ============================================================
+# Tests for the code structure
+# ============================================================
+
+# Square, rectangular and twisted geometries.
+GEOMETRIES = [(3, 3, 0), (4, 4, 0), (2, 5, 0), (3, 3, 1), (4, 8, 4)]
+
+
+@pytest.fixture(params=GEOMETRIES, ids=lambda g: f"alpha{g[0]}-delta{g[1]}-beta{g[2]}")
+def code(request):
+    """A toric code for each geometry under test."""
+
+    return ToricCode(*request.param)
+
+
+def test_two_logical_operators_of_each_type(code):
+    """Check that the code contains two logical X and two logical Z operators."""
+
+    assert code.LX.shape[0] == 2
+    assert code.LZ.shape[0] == 2
+
+
+def test_stars_commute_with_plaquettes(code):
+    """Check that X-type and Z-type stabilizers commute."""
+
+    assert not np.any((code.HX @ code.HZ.T) % 2)
+
+
+def test_stars_commute_with_logical_z(code):
+    """Check that X-type stabilizers commute with the logical Z operators."""
+
+    assert not np.any((code.HX @ code.LZ.T) % 2)
+
+
+def test_plaquettes_commute_with_logical_x(code):
+    """Check that Z-type stabilizers commute with the logical X operators."""
+
+    assert not np.any((code.HZ @ code.LX.T) % 2)
+
+
+def test_logical_commutation_relations(code):
+    """Check that logical X_i and Z_j anticommute exactly when i equals j."""
+
+    logical_commutation = (code.LX @ code.LZ.T) % 2
+
+    assert np.array_equal(logical_commutation, np.eye(2, dtype=np.uint8))
+
+
+def test_stabilizer_ranks(code):
+    """Check that each stabilizer type has exactly one dependency."""
+
+    assert rank_f2(code.HX) == code.N - 1
+    assert rank_f2(code.HZ) == code.N - 1
+
+
+def test_number_of_logical_qubits(code):
+    """Check that the stabilizer ranks leave two encoded logical qubits."""
+
+    k = code.n - rank_f2(code.HX) - rank_f2(code.HZ)
+
+    assert code.n == 2 * code.N
+    assert k == 2

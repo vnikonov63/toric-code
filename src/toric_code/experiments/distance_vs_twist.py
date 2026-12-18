@@ -1,11 +1,3 @@
-"""Code distance as a function of the twist parameter.
-
-Walking off the right edge of the lattice brings you back on the left beta rows
-lower.  This experiment sweeps beta for several lattice geometries (alpha, delta)
-and plots the resulting code distance, showing how a twist can buy distance that
-the untwisted torus of the same shape does not have.
-"""
-
 import matplotlib.pyplot as plt
 from matplotlib.ticker import MultipleLocator
 from toric_code.core import shortest_loop
@@ -163,5 +155,3 @@ def run(geometries=GEOMETRIES, betas=BETAS):
     distances = calculate_distances(geometries, betas)
 
     plot_distances(geometries, betas, distances)
-
-    return distances
