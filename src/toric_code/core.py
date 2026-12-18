@@ -1,28 +1,6 @@
 import numpy as np
 from toric_code.binary import binary_matrix
 
-# ============================================================
-# SHORTEST NON-CONTRACTIBLE CYCLE
-# ============================================================
-
-def shortest_loop(alpha, delta, beta):
-    """Length of the shortest loop around the torus = code distance.
-
-    A loop around the torus has displacement m*(alpha, beta) + k*(0, delta), not both zero.
-    On a square grid a displacement (x, y) takes at least |x| + |y| edges, and a staircase achieves it.
-
-    Takes the parameters rather than a ToricCode, so it also answers for the
-    degenerate geometries that ToricCode refuses to build (distance 1).
-    """
-
-    best = delta                                # m = 0: straight up, (0, delta)
-
-    for m in range(1, delta // alpha + 1):      # larger m gives m * alpha > delta
-        r = (m * beta) % delta                  # best k leaves a vertical part of r or delta - r
-        best = min(best, m * alpha + min(r, delta - r))
-
-    return best
-
 
 # ============================================================
 # TORIC CODE
@@ -198,3 +176,25 @@ class ToricCode:
             print(pad + pipes)
             print(f"y={y:<4} " + h_row)
         print(pad + "".join(f"x={x}".ljust(cell) for x in range(width)))
+
+# ============================================================
+# SHORTEST NON-CONTRACTIBLE CYCLE
+# ============================================================
+
+def shortest_loop(alpha, delta, beta):
+    """Length of the shortest loop around the torus = code distance.
+
+    A loop around the torus has displacement m*(alpha, beta) + k*(0, delta), not both zero.
+    On a square grid a displacement (x, y) takes at least |x| + |y| edges, and a staircase achieves it.
+
+    Takes the parameters rather than a ToricCode, so it also answers for the
+    degenerate geometries that ToricCode refuses to build (distance 1).
+    """
+
+    best = delta                                # m = 0: straight up, (0, delta)
+
+    for m in range(1, delta // alpha + 1):      # larger m gives m * alpha > delta
+        r = (m * beta) % delta                  # best k leaves a vertical part of r or delta - r
+        best = min(best, m * alpha + min(r, delta - r))
+
+    return best

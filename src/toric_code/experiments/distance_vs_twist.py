@@ -1,8 +1,29 @@
+"""Code distance as a function of the twist parameter.
+
+Walking off the right edge of the lattice brings you back on the left beta rows
+lower.  This experiment sweeps beta for several lattice geometries (alpha, delta)
+and plots the resulting code distance, showing how a twist can buy distance that
+the untwisted torus of the same shape does not have.
+"""
 
 import matplotlib.pyplot as plt
 from matplotlib.ticker import MultipleLocator
-
 from toric_code.core import shortest_loop
+
+
+# ============================================================
+# DEFAULT PARAMETERS
+# ============================================================
+
+BETAS = range(10)
+
+GEOMETRIES = [
+    (4, 4),
+    (1, 6),
+    (1, 7),
+    (1, 8),
+    (1, 9),
+]
 
 
 # ============================================================
@@ -11,7 +32,7 @@ from toric_code.core import shortest_loop
 
 def calculate_distances(geometries, betas):
     """Calculate the shortest cycle length for each geometry and twist.
-    
+
         Parameters
     ----------
     geometries : list of tuple
@@ -105,11 +126,6 @@ def plot_distances(geometries, betas, distances):
     fontweight="bold",
     )
 
-    ax.set(
-        xlabel=r"Twist parameter $\beta$",
-        ylabel="Distance $d$",
-    )
-
     ax.grid(alpha=0.2)
 
     ax.legend(
@@ -121,3 +137,31 @@ def plot_distances(geometries, betas, distances):
 
     plt.show()
 
+
+# ============================================================
+# RUN THE EXPERIMENT
+# ============================================================
+
+def run(geometries=GEOMETRIES, betas=BETAS):
+    """Calculate the distances and plot them.
+
+    Parameters
+    ----------
+    geometries : list of tuple, optional
+        Lattice geometries (alpha, delta) to compare.  Defaults to GEOMETRIES.
+
+    betas : list of int, optional
+        Twist parameters to sweep.  Defaults to BETAS.
+
+    Returns
+    -------
+    list of list of int
+        The calculated distances, so the numbers behind the figure can be
+        inspected or reused.
+    """
+
+    distances = calculate_distances(geometries, betas)
+
+    plot_distances(geometries, betas, distances)
+
+    return distances

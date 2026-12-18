@@ -12,10 +12,16 @@ a ToricCode and does something with it:
     code = ToricCode(4, 8, 4)       # 4 columns, 8 rows, twist 4
     check_code(code)                # verify the commutation relations and k
 
-Two modules are deliberately left out of this namespace and must be imported
-by hand:
+Experiments live in :mod:`toric_code.experiments`, one self-contained module
+each, and are showcased in notebooks/getting_started.ipynb:
 
-    toric_code.distances    pulls in matplotlib
+    from toric_code.experiments import distance_vs_twist
+    distance_vs_twist.run()
+
+Two parts of the package are deliberately left out of this namespace and must be
+imported by hand:
+
+    toric_code.experiments  pulls in matplotlib
     toric_code.feedback     runs a demonstration on import
 """
 

@@ -27,7 +27,7 @@ pytest tests/test_circuits.py
 pytest tests/test_circuits.py::test_memory_circuit_qubits
 ```
 
-The source code is in `src/toric_code/` and the tests are in `tests/`. For a quick tour of the library, open `notebooks/getting_started.ipynb` (you may need `pip install jupyter` first). Old notebooks and notes are in `Archive/`.
+The source code is in `src/toric_code/`, the experiments in `src/toric_code/experiments/`, and the tests are in `tests/`. For a quick tour of the library, open `notebooks/getting_started.ipynb` (you may need `pip install jupyter` first). Old notebooks and notes are in `Archive/`.
 
 ## The `ToricCode` class
 
@@ -58,4 +58,21 @@ circuit = memory_circuit(code, p=0.05, rounds=2)
 | `stars_of(q)`, `plaquettes_of(q)` | the checks containing a given qubit |
 | `draw()`, `draw_tiled()` | print the lattice, optionally tiled to show the twist |
 
-The class lives in `toric_code/core.py`. Two modules are kept out of the top-level namespace and must be imported by hand: `toric_code.distances` (pulls in matplotlib) and `toric_code.feedback` (runs a demonstration on import).
+The class lives in `toric_code/core.py`. Two parts of the package are kept out of the top-level namespace and must be imported by hand: `toric_code.experiments` (pulls in matplotlib) and `toric_code.feedback` (runs a demonstration on import).
+
+## Experiments
+
+Experiments live in `src/toric_code/experiments/`, one self-contained module each. An experiment owns its parameters, computes its data, and draws its figure; nothing runs on import, so it is started by calling its `run()`, which also returns the numbers behind the figure.
+
+```python
+from toric_code.experiments import distance_vs_twist
+
+distances = distance_vs_twist.run()                                  # default parameters
+distances = distance_vs_twist.run(geometries=[(3, 9)], betas=range(6))
+```
+
+| | |
+|---|---|
+| `distance_vs_twist` | code distance as a function of the twist parameter |
+
+They are showcased in the Experiments section of `notebooks/getting_started.ipynb`. To add one, drop a new module in that directory exposing a `run()`, and give it a cell in the notebook.
