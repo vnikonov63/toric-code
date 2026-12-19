@@ -13,6 +13,10 @@ Experiments pull in matplotlib and are deliberately kept out of the top-level
 :mod:`toric_code` namespace.  They are showcased in
 ``notebooks/getting_started.ipynb``.
 
-    distance_vs_twist    code distance as a function of the twist parameter
-    error_strings        open and closed Pauli strings, and logical errors
+    distance_vs_twist
+        code distance as a function of the twist parameter
+    n_physical_qubits_distance_case_study
+        code distance across every geometry and twist on a fixed number of qubits
+    error_strings
+        open and closed Pauli strings, and logical errors
 """

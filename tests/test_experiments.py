@@ -1,0 +1,68 @@
+import math
+
+import numpy as np
+import pytest
+
+from toric_code import shortest_loop, geometries, max_distance, best_parameters
+from toric_code.experiments import n_physical_qubits_distance_case_study as case_study
+
+
+# ============================================================
+# Tests for the n physical qubits distance case study
+# ============================================================
+
+@pytest.fixture
+def physical_qubits():
+    """A number of qubits with plenty of divisor pairs, but small enough to be quick."""
+
+    return 120
+
+
+def test_grid_has_one_row_per_geometry(physical_qubits):
+    """Check that the grid is as wide as the largest delta and as tall as the geometries."""
+
+    lattices, grid = case_study.calculate_distances(physical_qubits)
+
+    assert lattices == geometries(physical_qubits)
+    assert grid.shape == (len(lattices), max(delta for _, delta in lattices))
+
+
+def test_grid_holds_the_distances(physical_qubits):
+    """Check each entry against shortest_loop, and that the rest of the row is NaN."""
+
+    lattices, grid = case_study.calculate_distances(physical_qubits)
+
+    for row, (alpha, delta) in enumerate(lattices):
+        for beta in range(delta):
+            assert grid[row, beta] == shortest_loop(alpha, delta, beta)
+
+        assert np.isnan(grid[row, delta:]).all()
+
+
+def test_the_marked_cells_hold_the_largest_distance(physical_qubits):
+    """Check that the optima marked on the figure are the largest entries of the grid."""
+
+    lattices, grid = case_study.calculate_distances(physical_qubits)
+    rows = {lattice: row for row, lattice in enumerate(lattices)}
+
+    best = max_distance(physical_qubits)
+
+    assert np.nanmax(grid) == best
+
+    optima = best_parameters(physical_qubits)
+
+    assert optima
+    assert all(grid[rows[(alpha, delta)], beta] == best for alpha, delta, beta in optima)
+
+
+def test_max_distances_sweep_is_even_and_matches_the_search():
+    """Check the sweep against max_distance, and that it stays under the square root."""
+
+    sizes, distances = case_study.calculate_max_distances(200)
+
+    assert sizes == list(range(2, 201, 2))
+    assert len(distances) == len(sizes)
+
+    for n, d in zip(sizes, distances):
+        assert d == max_distance(n)
+        assert d <= math.isqrt(n)

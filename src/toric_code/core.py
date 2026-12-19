@@ -193,10 +193,72 @@ def shortest_loop(alpha, delta, beta):
     best = delta                                # m = 0: straight up, (0, delta)
 
     for m in range(1, delta // alpha + 1):      # larger m gives m * alpha > delta
+        if m * alpha >= best:                   # the horizontal part alone is already too long
+            break
         r = (m * beta) % delta                  # best k leaves a vertical part of r or delta - r
         best = min(best, m * alpha + min(r, delta - r))
 
     return best
+
+
+# ============================================================
+# LARGEST REACHABLE DISTANCE
+# ============================================================
+
+def geometries(n):
+    """The (alpha, delta) pairs of a code on n physical qubits.
+
+    Every vertex owns two edges, so n = 2 * alpha * delta and the geometries
+    are the divisor pairs of n / 2.
+    """
+
+    if n % 2:
+        raise ValueError("n must be even: every vertex owns two edges.")
+
+    N = n // 2
+
+    return [(alpha, N // alpha) for alpha in range(1, N + 1) if N % alpha == 0]
+
+
+def max_twist_distance(alpha, delta):
+    """Largest distance an alpha x delta torus reaches over all twists."""
+
+    return max(shortest_loop(alpha, delta, beta) for beta in range(delta))
+
+
+def best_twists(alpha, delta):
+    """The twists that reach max_twist_distance(alpha, delta).
+
+    Mirror twists always come in pairs: beta and delta - beta give the same
+    distance, so this list is symmetric about delta / 2.
+    """
+
+    best = max_twist_distance(alpha, delta)
+
+    return [beta for beta in range(delta)
+            if shortest_loop(alpha, delta, beta) == best]
+
+
+def max_distance(n):
+    """Largest distance reachable with n physical qubits."""
+
+    return max(max_twist_distance(alpha, delta) for alpha, delta in geometries(n))
+
+
+def best_parameters(n):
+    """The (alpha, delta, beta) triples that reach max_distance(n).
+
+    Beware that the maximum is often reached only by degenerate geometries:
+    alpha = 1 is a single column of vertices, which is no longer a 2D code.
+    Filter the result, or the output of geometries, if that matters.
+    """
+
+    best = max_distance(n)
+
+    return [(alpha, delta, beta)
+            for alpha, delta in geometries(n)
+            if max_twist_distance(alpha, delta) == best
+            for beta in best_twists(alpha, delta)]
 
 
 # ============================================================

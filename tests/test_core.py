@@ -1,8 +1,12 @@
 
+import math
+
 import numpy as np
 import pytest
 
-from toric_code import ToricCode, shortest_loop, binary_matrix, rank_f2
+from toric_code import (ToricCode, shortest_loop, geometries, max_twist_distance,
+                        best_twists, max_distance, best_parameters,
+                        binary_matrix, rank_f2)
 
 
 # ============================================================
@@ -309,3 +313,71 @@ def test_number_of_logical_qubits(code):
 
     assert code.n == 2 * code.N
     assert k == 2
+
+
+# ============================================================
+# Tests for the largest reachable distance
+# ============================================================
+
+def test_geometries_use_all_qubits():
+    """Check that every geometry returned for n uses exactly n physical qubits."""
+
+    for n in range(2, 101, 2):
+        for alpha, delta in geometries(n):
+            assert 2 * alpha * delta == n
+
+
+def test_geometries_rejects_odd_n():
+    """Check that an odd number of qubits is impossible: every vertex owns two edges."""
+
+    with pytest.raises(ValueError):
+        geometries(7)
+
+
+def test_mirror_twists_give_the_same_distance():
+    """Check that beta and delta - beta are mirror images of each other."""
+
+    for alpha in range(1, 8):
+        for delta in range(1, 20):
+            for beta in range(delta):
+                assert (shortest_loop(alpha, delta, beta)
+                        == shortest_loop(alpha, delta, (delta - beta) % delta))
+
+
+def test_best_twists_reach_the_maximum():
+    """Check that best_twists returns exactly the twists reaching the maximum."""
+
+    for alpha in range(1, 6):
+        for delta in range(1, 16):
+            best = max_twist_distance(alpha, delta)
+            twists = best_twists(alpha, delta)
+
+            assert twists
+            assert all(shortest_loop(alpha, delta, b) == best for b in twists)
+            assert all(shortest_loop(alpha, delta, b) < best
+                       for b in range(delta) if b not in twists)
+
+
+def test_best_parameters_reach_the_maximum():
+    """Check that best_parameters returns exactly the triples reaching the maximum."""
+
+    for n in range(2, 101, 2):
+        best = max_distance(n)
+        winners = best_parameters(n)
+
+        assert winners
+        assert all(shortest_loop(*triple) == best for triple in winners)
+
+        every = [(alpha, delta, beta) for alpha, delta in geometries(n)
+                 for beta in range(delta)]
+
+        assert sorted(winners) == sorted(t for t in every
+                                         if shortest_loop(*t) == best)
+
+
+def test_distance_is_bounded_by_the_square_root():
+    """Check d <= isqrt(n), and that the bound is missed by at most one."""
+
+    for n in range(4, 201, 2):
+        assert max_distance(n) <= math.isqrt(n)
+        assert math.isqrt(n) - max_distance(n) <= 1

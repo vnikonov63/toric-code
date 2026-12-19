@@ -73,5 +73,7 @@ distances = distance_vs_twist.run(geometries=[(3, 9)], betas=range(6))
 | | |
 |---|---|
 | `distance_vs_twist` | code distance as a function of the twist parameter |
+| `n_physical_qubits_distance_case_study` | code distance across every geometry and twist on a fixed number of qubits |
+| `error_strings` | open and closed Pauli strings, and logical errors |
 
 They are showcased in the Experiments section of `notebooks/getting_started.ipynb`. To add one, drop a new module in that directory exposing a `run()`, and give it a cell in the notebook.

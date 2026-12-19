@@ -21,13 +21,20 @@ Experiments are deliberately left out of this namespace and must be imported by
 hand, because they pull in matplotlib.
 """
 
-from toric_code.core import ToricCode, shortest_loop, binary_matrix, rank_f2
+from toric_code.core import (ToricCode, shortest_loop, geometries, max_twist_distance,
+                            best_twists, max_distance, best_parameters,
+                            binary_matrix, rank_f2)
 from toric_code.stim_interface import memory_circuit, toric_targets, toric_pauli
 from toric_code.logical_error_rate import logical_error_rate
 
 __all__ = [
     "ToricCode",
     "shortest_loop",
+    "geometries",
+    "max_twist_distance",
+    "best_twists",
+    "max_distance",
+    "best_parameters",
     "binary_matrix",
     "rank_f2",
     "memory_circuit",
