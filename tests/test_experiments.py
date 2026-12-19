@@ -66,3 +66,21 @@ def test_max_distances_sweep_is_even_and_matches_the_search():
     for n, d in zip(sizes, distances):
         assert d == max_distance(n)
         assert d <= math.isqrt(n)
+
+
+def test_optimum_percentages_match_the_search():
+    """Check the shares against best_parameters, and the d - 1 rule where d = sqrt(n)."""
+
+    sizes, percentages, distances = case_study.calculate_optimum_percentages(200)
+
+    assert sizes == list(range(2, 201, 2))
+
+    for n, percentage, d in zip(sizes, percentages, distances):
+        available = sum(delta for _, delta in geometries(n))
+
+        assert d == max_distance(n)
+        assert 0 < percentage <= 100
+        assert percentage == pytest.approx(100 * len(best_parameters(n)) / available)
+
+        if d * d == n:
+            assert percentage == pytest.approx(100 * (d - 1) / available)
