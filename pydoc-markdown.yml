@@ -1,0 +1,16 @@
+loaders:
+  - type: python
+    search_path: [src]
+
+processors:
+  - type: filter
+    skip_empty_modules: false
+  - type: smart
+  - type: crossref
+
+renderer:
+  type: markdown
+  filename: DOCUMENTATION.md
+  render_toc: true
+  render_toc_title: Contents
+  insert_header_anchors: true

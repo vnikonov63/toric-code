@@ -11,10 +11,10 @@ MAX_PHYSICAL_QUBITS = 1200
 FIGURE_SIZE = (15, 6)
 RESOLUTION = 200
 
-# =================================================================
+# ==============================================================
 # II - Logic.  What is the largest distance for the given number 
 # of qubits?
-# =================================================================
+# ==============================================================
 def calculate_max_distances(max_physical_qubits):
     """Calculate the largest reachable distance for every code size up to a bound.
 

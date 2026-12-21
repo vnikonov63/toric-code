@@ -12,8 +12,8 @@ FIGURE_SIZE = (15, 6)
 RESOLUTION = 200
 
 # ===========================================================
-# II - Logic. What is the distance for every possible geometry 
-# and twist for the given number of physical qubits?
+# II - Logic. What is the distance for every possible 
+# geometry and twist for the given number of physical qubits?
 # ===========================================================
 def calculate_distances(physical_qubits):
     """Calculate the distance of every code built on a fixed number of qubits.
