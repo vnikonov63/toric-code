@@ -2,11 +2,9 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import MultipleLocator
 from toric_code.core import shortest_loop
 
-
 # ============================================================
-# DEFAULT PARAMETERS
+# I - Default parameters.
 # ============================================================
-
 BETAS = range(10)
 
 GEOMETRIES = [
@@ -17,11 +15,13 @@ GEOMETRIES = [
     (1, 9),
 ]
 
+FIGURE_SIZE = (15, 6)
+RESOLUTION = 200
 
-# ============================================================
-# DISTANCE AS A FUNCTION OF TWIST PARAMETER
-# ============================================================
-
+# =============================================================
+# II - Logic. What is the distance for every possible twist and
+# selected geometries?
+# =============================================================
 def calculate_distances(geometries, betas):
     """Calculate the shortest cycle length for each geometry and twist.
 
@@ -59,13 +59,13 @@ def calculate_distances(geometries, betas):
 
 
 # ============================================================
-# PLOT DISTANCES
+# III - Plot distances.
 # ============================================================
-
-def plot_distances(geometries, betas, distances):
+def plot_distances(geometries, betas, distances, 
+                   figsize=FIGURE_SIZE, dpi=RESOLUTION, save_to=None):
     """Plot the shortest cycle length for different lattice geometries.
     
-        Parameters
+    Parameters
     ----------
     geometries : list of tuple
         List of lattice geometries, where each tuple contains:
@@ -80,6 +80,15 @@ def plot_distances(geometries, betas, distances):
     distances : list of list of int
         Calculated distances for each geometry and twist parameter.
 
+    figsize : tuple of float, optional
+        Width and height of the figure in inches.  Defaults to FIGURE_SIZE.
+
+    dpi : int, optional
+        Resolution in dots per inch.  Defaults to RESOLUTION.
+
+    save_to : str or pathlib.Path, optional
+        Where to write the figure.
+
     Returns
     -------
     None
@@ -87,10 +96,10 @@ def plot_distances(geometries, betas, distances):
         lattice geometries.
     """
 
-    fig, ax = plt.subplots(figsize=(7.5, 4), layout="constrained")
+    fig, ax = plt.subplots(figsize=figsize, dpi=dpi, layout="constrained")
 
 
-    for i, ((alpha, delta), geometry_distances) in enumerate(
+    for _, ((alpha, delta), geometry_distances) in enumerate(
         zip(geometries, distances)
     ):
         label = (
@@ -127,14 +136,17 @@ def plot_distances(geometries, betas, distances):
         frameon=False,
     )
 
+    if save_to is not None:
+            fig.savefig(save_to, dpi=dpi, bbox_inches="tight")
+
     plt.show()
 
 
 # ============================================================
-# RUN THE EXPERIMENT
+# IV - Run experiment.
 # ============================================================
-
-def run(geometries=GEOMETRIES, betas=BETAS):
+def run(geometries=GEOMETRIES, 
+        betas=BETAS, figsize=FIGURE_SIZE, dpi=RESOLUTION, save_to=None):
     """Calculate the distances and plot them.
 
     Parameters
@@ -145,13 +157,19 @@ def run(geometries=GEOMETRIES, betas=BETAS):
     betas : list of int, optional
         Twist parameters to sweep.  Defaults to BETAS.
 
-    Returns
-    -------
-    list of list of int
-        The calculated distances, so the numbers behind the figure can be
-        inspected or reused.
+    figsize : tuple of float, optional
+        Width and height of the figure in inches.
+
+    dpi : int, optional
+        Resolution in dots per inch.  Defaults to RESOLUTION.
+
+    save_to : str or pathlib.Path, optional
+        Where to write the figure, for inspecting it outside the notebook. 
+        A notebook caps how far an inline image can be enlarged, so save 
+        it and open it outside the browser to see the individual cells 
+        at full resolution.
     """
 
     distances = calculate_distances(geometries, betas)
 
-    plot_distances(geometries, betas, distances)
+    plot_distances(geometries, betas, distances, figsize=figsize, dpi=dpi, save_to=save_to)
