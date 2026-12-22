@@ -15,8 +15,10 @@ of its own, using `matplotlib` internally.
 
 ### List of experiments
     - distance_vs_twist
+    - error_strings
+    - exhaustive_distance_list
+    - logical_error_rate
     - max_distance_geometry_share
     - max_distance_per_geometry
-    - n_physical_qubits_distance_case_study
-    - error_strings
+    - measurement_noise
 """

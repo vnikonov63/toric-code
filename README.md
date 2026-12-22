@@ -16,7 +16,7 @@ Run the tests with `pytest`.
 
 ## Companion Notebook & Documentation
 
-A tour of the library: [`notebooks/getting_started.ipynb`](notebooks/getting_started.ipynb).
+A tour of the library: [`getting_started.ipynb`](getting_started.ipynb).
 Full API: [`DOCUMENTATION.md`](DOCUMENTATION.md), generated from the docstrings.
 To regenerate it, from the repository root:
 
