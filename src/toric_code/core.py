@@ -8,17 +8,17 @@ import numpy as np
 class ToricCode:
     """Kitaev toric code on a (possibly twisted) periodic square lattice.
 
-    The lattice is alpha columns by delta rows of vertices, glued like this:
-      top <-> bottom: straight,  (x, y) ~ (x, y + delta)
-      right -> left:  shifted,   (x, y) ~ (x + alpha, y + beta)
-                      walking off the right edge brings you back on the left, beta rows lower.
-    beta = 0 is the ordinary alpha x delta torus. ToricCode(L) is the usual L x L one.
+    Lattice, alpha columns by delta rows of vertices:
+      top <-> bottom: (x, y) ~ (x, y + delta)
+      right -> left:  (x, y) ~ (x + alpha, y + beta), so you come back beta rows lower
 
-    Qubits live on edges. Vertex (i, j) has index i * delta + j and owns two edges:
-      h(i, j): horizontal, (i, j) -> (i+1, j)   qubits 0, ..., N-1
-      v(i, j): vertical,   (i, j) -> (i, j+1)   qubits N, ..., 2N-1      (N = alpha * delta)
-    Star k and plaquette k both belong to vertex k:
-      the star is the 4 edges touching it, the plaquette has it as its bottom-left corner.
+    Qubits, on the edges, with N = alpha * delta:
+      h(i, j): (i, j) -> (i+1, j)   qubits 0, ..., N-1
+      v(i, j): (i, j) -> (i, j+1)   qubits N, ..., 2N-1
+
+    Checks, both numbered by vertex k = i * delta + j:
+      star k:      the 4 edges touching the vertex
+      plaquette k: the 4 edges of the square with the vertex at its bottom left
     """
 
     def __init__(self, alpha, delta=None, beta=0):
@@ -78,7 +78,7 @@ class ToricCode:
             [self.v(0, j) for j in range(delta)]]
         self.Xloops = [
             [self.h(0, j) for j in range(delta)],
-            [self.v(i, 0) for i in range(1, alpha + 1)] # The dual lattice is shifted by (1/2, 1/2). The initial vertex is now (1,0)
+            [self.v(i, 0) for i in range(1, alpha + 1)] # Starts at (1, 0) because the dual lattice is shifted by (1/2, 1/2).
             + [self.h(0, j) for j in range(1 - beta, 1)]] # Countermeasure after the twist to have a closed loop.
 
         # --------------------------------------------------------
@@ -181,14 +181,7 @@ class ToricCode:
 # ============================================================
 
 def shortest_loop(alpha, delta, beta):
-    """Length of the shortest loop around the torus = code distance.
-
-    A loop around the torus has displacement m*(alpha, beta) + k*(0, delta), not both zero.
-    On a square grid a displacement (x, y) takes at least |x| + |y| edges, and a staircase achieves it.
-
-    Takes the parameters rather than a ToricCode, so it also answers for the
-    degenerate geometries that ToricCode refuses to build (distance 1).
-    """
+    """Code distance: the length of the shortest loop m*(alpha, beta) + k*(0, delta)."""
 
     best = delta                                # m = 0: straight up, (0, delta)
 
@@ -206,11 +199,7 @@ def shortest_loop(alpha, delta, beta):
 # ============================================================
 
 def geometries(n):
-    """The (alpha, delta) pairs of a code on n physical qubits.
-
-    Every vertex owns two edges, so n = 2 * alpha * delta and the geometries
-    are the divisor pairs of n / 2.
-    """
+    """The (alpha, delta) pairs with n = 2 * alpha * delta physical qubits."""
 
     if n % 2:
         raise ValueError("n must be even: every vertex owns two edges.")
@@ -227,11 +216,7 @@ def max_twist_distance(alpha, delta):
 
 
 def best_twists(alpha, delta):
-    """The twists that reach max_twist_distance(alpha, delta).
-
-    Mirror twists always come in pairs: beta and delta - beta give the same
-    distance, so this list is symmetric about delta / 2.
-    """
+    """The twists that reach max_twist_distance(alpha, delta)."""
 
     best = max_twist_distance(alpha, delta)
 
@@ -246,12 +231,7 @@ def max_distance(n):
 
 
 def best_parameters(n):
-    """The (alpha, delta, beta) triples that reach max_distance(n).
-
-    Beware that the maximum is often reached only by degenerate geometries:
-    alpha = 1 is a single column of vertices, which is no longer a 2D code.
-    Filter the result, or the output of geometries, if that matters.
-    """
+    """The (alpha, delta, beta) triples that reach max_distance(n), degenerate alpha = 1 included."""
 
     best = max_distance(n)
 
@@ -266,14 +246,10 @@ def best_parameters(n):
 # ============================================================
 
 def binary_matrix(supports, n):
-    """Convert operator supports into a binary check matrix matrix.
+    """Convert operator supports into a binary matrix, one row per operator and one column per edge.
 
-    Each row represents one operator and each column represents one edge.
-    An edge appearing twice in a support cancels modulo 2.
-
-    ### Example 
-    The support of an operator is the set of qubits it acts on non-trivially. 
-    Consider Z_0IIIZ_4Z_5I has support {0, 4, 5}
+    ### Example
+    Z_0 Z_4 Z_5 has support {0, 4, 5}.
     """
 
     matrix = np.zeros((len(supports), n), dtype=np.uint8)

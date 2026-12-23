@@ -10,25 +10,18 @@ from toric_code.stim_interface import toric_pauli, toric_ground_circuit, toric_s
 def calculate_error_strings():
     """Apply an open and a closed X string, and read off what each one does.
 
-    The open string is corrected twice over: once along the path the error
-    actually took, and once along the shorter path that closes the loop the
-    other way around the torus.  Both restore every stabilizer; only one
-    leaves the logical operators alone.  The closed string is left
-    uncorrected, because there is nothing in its syndrome to correct.
-
     Returns
     -------
     code : ToricCode
         The lattice everything is measured on.
 
     open_string : dict
-        ``edges``, the qubits the X errors sit on; ``syndrome``, the
-        positions of the magnetic fluxes; and ``recoveries``, a list of
-        ``(label, checks_ok, logical_z)`` for each correction tried.
+        The error ``edges``, the flux positions in ``syndrome``, and the
+        ``recoveries`` as ``(label, checks_ok, logical_z)`` tuples.
 
     closed_string : dict
-        ``edges`` and ``syndrome`` as above, and ``logical_z``, the
-        expectation of each logical Z with no correction applied.
+        ``edges`` and ``syndrome`` as above, and the uncorrected ``logical_z``
+        expectations.
     """
 
     # ============================================================

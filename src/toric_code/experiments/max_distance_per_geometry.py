@@ -18,10 +18,6 @@ RESOLUTION = 200
 def calculate_max_distances(max_physical_qubits):
     """Calculate the largest reachable distance for every code size up to a bound.
 
-    A code has n = 2 * alpha * delta physical qubits, so only even n exist and
-    the sweep steps by two.  For each of them every geometry and every twist is
-    searched, and the best distance kept.
-
     Parameters
     ----------
     max_physical_qubits : int
@@ -48,9 +44,6 @@ def plot_max_distances(sizes, distances, figsize=FIGURE_SIZE, dpi=RESOLUTION,
                        save_to=None):
     """Plot the largest reachable distance against the number of physical qubits.
 
-    The square root of n is drawn alongside it: no code on n qubits has ever
-    been found to beat it, and the best ones sit right on it.
-
     Parameters
     ----------
     sizes : list of int
@@ -60,10 +53,10 @@ def plot_max_distances(sizes, distances, figsize=FIGURE_SIZE, dpi=RESOLUTION,
         The largest distance reachable on each size.
 
     figsize : tuple of float, optional
-        Width and height of the figure in inches.  Defaults to FIGURE_SIZE.
+        Width and height of the figure in inches.
 
     dpi : int, optional
-        Resolution in dots per inch.  Defaults to RESOLUTION.
+        Resolution in dots per inch.
 
     save_to : str or pathlib.Path, optional
         Where to write the figure.
@@ -119,8 +112,7 @@ def run(max_physical_qubits=MAX_PHYSICAL_QUBITS,
     Parameters
     ----------
     max_physical_qubits : int, optional
-        Largest number of physical qubits to look at.  Defaults to
-        MAX_PHYSICAL_QUBITS.
+        Largest number of physical qubits to look at.
 
     figsize : tuple of float, optional
         Width and height of the figure in inches.

@@ -18,13 +18,10 @@ RESOLUTION = 200
 def calculate_distances(physical_qubits):
     """Calculate the distance of every code built on a fixed number of qubits.
 
-    A code on n physical qubits has n = 2 * alpha * delta, so the geometries
-    are the divisor pairs of n / 2, and each of them admits delta twists.
-
     Parameters
     ----------
     physical_qubits : int
-        Number of physical qubits n.  Must be even.
+        Number of physical qubits n, which must be even.
 
     Returns
     -------
@@ -32,10 +29,7 @@ def calculate_distances(physical_qubits):
         The (alpha, delta) geometries, one per row of the grid.
 
     grid : numpy.ndarray
-        Distances, of shape (number of geometries, largest delta).  Entry
-        [row, beta] is the distance of the geometry in that row with twist
-        beta.  Entries beyond a geometry's own delta are NaN, since the twist
-        is only defined modulo delta.
+        Distances indexed by [row, beta], NaN where beta is not below delta.
     """
 
     lattices = geometries(physical_qubits)
@@ -72,10 +66,10 @@ def plot_distances(lattices, grid, optima, physical_qubits,
         Number of physical qubits n, used for the title.
 
     figsize : tuple of float, optional
-        Width and height of the figure in inches.  Defaults to FIGURE_SIZE.
+        Width and height of the figure in inches.
 
     dpi : int, optional
-        Resolution in dots per inch.  Defaults to RESOLUTION.
+        Resolution in dots per inch.
 
     save_to : str or pathlib.Path, optional
         Where to write the figure.
@@ -90,8 +84,7 @@ def plot_distances(lattices, grid, optima, physical_qubits,
 
     mesh = ax.pcolormesh(grid, cmap="viridis")
 
-    # Each optimum is marked at the centre of its cell: the row of its
-    # geometry, the column of its twist.
+    # Mark each optimum at the centre of its cell.
     rows = {lattice: row for row, lattice in enumerate(lattices)}
 
     ax.scatter(
@@ -148,19 +141,16 @@ def run(physical_qubits=PHYSICAL_QUBITS,
     Parameters
     ----------
     physical_qubits : int, optional
-        Number of physical qubits n.  Defaults to PHYSICAL_QUBITS.
+        Number of physical qubits n.
 
     figsize : tuple of float, optional
         Width and height of the figure in inches.
 
     dpi : int, optional
-        Resolution in dots per inch.  Defaults to RESOLUTION.
+        Resolution in dots per inch.
 
     save_to : str or pathlib.Path, optional
-        Where to write the figure, for inspecting it outside the notebook. 
-        A notebook caps how far an inline image can be enlarged, so save 
-        it and open it outside the browser to see the individual cells 
-        at full resolution.
+        Where to write the figure.
     """
 
     lattices, grid = calculate_distances(physical_qubits)

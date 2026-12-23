@@ -23,8 +23,7 @@ def logical_error_rate(
     max_shots : int
         Maximum number of shots to sample.
     max_failures : int or None
-        Maximum number of logical failures before stopping.
-        If None, sampling continues until max_shots is reached.
+        Maximum number of logical failures before stopping, or None for no limit.
     batch : int
         Number of shots generated per batch.
     seed : int
@@ -75,10 +74,8 @@ def logical_error_rate(
 # LOGICAL ERROR RATE
 # ============================================================
 
-# Calculates statistical uncertainty using likelihood-ratio 
-# interval. 
-# It highlights probabilities whose likelihood is within a 
-# factor of 1000 of the maximum likelihood.
+# Interval of rates whose likelihood is within a factor of 1000
+# of the maximum likelihood.
 
 def logical_error_interval(errors, shots):
 

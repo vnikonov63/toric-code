@@ -14,12 +14,7 @@ RESOLUTION = 200
 # largest distance?
 # ============================================================
 def calculate_optimum_percentages(max_physical_qubits):
-    """What share of the geometries reach the largest distance, for every code size.
-
-    The best distance is almost never reached by a single choice of
-    (alpha, delta, beta): several geometries, and several twists of each, tie
-    for it.  This measures how many do, as a percentage of all the choices
-    that size allows, which is one twist for every divisor pair of n / 2.
+    """Calculate the share of geometries that reach the largest distance, for every code size.
 
     Parameters
     ----------
@@ -32,12 +27,10 @@ def calculate_optimum_percentages(max_physical_qubits):
         The even numbers of physical qubits, from 2 upwards.
 
     percentages : list of float
-        The share of all (alpha, delta, beta) on that size which reach the
-        largest distance, from 0 to 100.
+        The percentage of all (alpha, delta, beta) reaching the largest distance.
 
     distances : list of int
-        That largest distance, kept so the sizes reaching the square root
-        exactly can be picked out.
+        The largest distance on each size.
     """
 
     sizes = list(range(2, max_physical_qubits + 1, 2))
@@ -59,12 +52,7 @@ def calculate_optimum_percentages(max_physical_qubits):
 # ============================================================
 def plot_optimum_percentages(sizes, percentages, distances, figsize=FIGURE_SIZE,
                              dpi=RESOLUTION, save_to=None):
-    """Plot the share of geometries tying for the best distance, against the code size.
-
-    The share falls away steadily: the bigger the code, the more choices there
-    are and the rarer the best one is among them.  The vertical axis is
-    logarithmic, since the share spans three orders of magnitude.  The sizes
-    whose best distance is exactly the square root of n are marked separately.
+    """Plot the share of geometries reaching the best distance against the code size.
 
     Parameters
     ----------
@@ -79,10 +67,10 @@ def plot_optimum_percentages(sizes, percentages, distances, figsize=FIGURE_SIZE,
         The largest distance on each size.
 
     figsize : tuple of float, optional
-        Width and height of the figure in inches.  Defaults to FIGURE_SIZE.
+        Width and height of the figure in inches.
 
     dpi : int, optional
-        Resolution in dots per inch.  Defaults to RESOLUTION.
+        Resolution in dots per inch.
 
     save_to : str or pathlib.Path, optional
         Where to write the figure.
@@ -143,8 +131,7 @@ def run(max_physical_qubits=MAX_PHYSICAL_QUBITS,
     Parameters
     ----------
     max_physical_qubits : int, optional
-        Largest number of physical qubits to look at.  Defaults to
-        MAX_PHYSICAL_QUBITS.
+        Largest number of physical qubits to look at.
 
     figsize : tuple of float, optional
         Width and height of the figure in inches.

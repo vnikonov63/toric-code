@@ -14,6 +14,7 @@ from toric_code.logical_error_rate import (logical_error_rate,
 PROBABILITIES = np.linspace(0, 0.3, 10)
 GEOMETRIES = [(3, 3, 0), (5, 5, 0), (7, 7, 0), (9, 9, 0)]
 Q = 0.0
+ROUNDS = 1
 DEFAULT_UNCERTAINTY = True
 MAX_SHOTS = 100_000
 MAX_ERRORS = 500
@@ -30,46 +31,37 @@ RESOLUTION = 200
 # physical error rate and the geometry change?
 # ==============================================================
 def calculate_logical_error_rates(probabilities=PROBABILITIES,
-                                  geometries=GEOMETRIES, q=Q,
+                                  geometries=GEOMETRIES, q=Q, rounds=ROUNDS,
                                   max_shots=MAX_SHOTS, max_errors=MAX_ERRORS,
                                   batch=BATCH, seed=SEED, progress=False):
-    """Sample and decode a memory circuit over a grid of geometries and error
-    rates.
-
-    Every (geometry, error rate) pair is sampled by
-    :func:`toric_code.logical_error_rate.logical_error_rate`, which stops early
-    once it has seen max_errors failures.  The cheap points therefore do not
-    cost the full max_shots: at a high physical error rate 500 failures arrive
-    long before 100,000 shots do.
-
-    The measurement noise q is one number for the whole sweep, so a run is
-    either noiseless or noisy throughout; only p varies along a curve.
+    """Sample and decode a memory circuit for every geometry and error rate.
 
     Parameters
     ----------
     probabilities : float or array of float, optional
-        Values of p to sweep, each handed to memory_circuit as its data error
-        probability.  Defaults to PROBABILITIES.
+        Physical error rates to sweep.
 
     geometries : list of tuple, optional
         The lattices to compare, as (alpha, delta, beta) triples or ToricCode
-        objects.  Defaults to GEOMETRIES.
+        objects.
 
-    q : float, optional
-        Stabilizer measurement error probability, as memory_circuit takes it,
-        shared by every point.  Defaults to Q, a noiseless circuit.
+    q : float or 'p', optional
+        Probability of a measurement error, or 'p' to match the data error.
+
+    rounds : int or 'd', optional
+        Rounds of syndrome extraction, or 'd' to use each code's distance.
 
     max_shots : int, optional
-        Most shots to sample at any one point.  Defaults to MAX_SHOTS.
+        Most shots to sample at any one point.
 
     max_errors : int, optional
-        Failures after which a point stops early.  Defaults to MAX_ERRORS.
+        Failures after which a point stops early.
 
     batch : int, optional
-        Shots sampled per batch.  Defaults to BATCH.
+        Shots sampled per batch.
 
     seed : int, optional
-        Random seed for reproducibility.  Defaults to SEED.
+        Random seed for reproducibility.
 
     progress : bool, optional
         Print each point as it finishes.
@@ -77,9 +69,7 @@ def calculate_logical_error_rates(probabilities=PROBABILITIES,
     Returns
     -------
     list of dict
-        One entry per point, carrying its shot and error counts along with the
-        geometry, the code parameters, the probabilities it was run at and
-        the sampling budget it was given.
+        The geometry, circuit, counts and sampling budget of each point.
     """
 
     codes = [c if isinstance(c, ToricCode) else ToricCode(*c)
@@ -90,8 +80,11 @@ def calculate_logical_error_rates(probabilities=PROBABILITIES,
     for code in codes:
         for p in np.atleast_1d(probabilities):
 
+            noise = check_noise(q, p)
+            repeats = round_count(rounds, code)
+
             rate, errors, shots = logical_error_rate(
-                memory_circuit(code, p, q),
+                memory_circuit(code, p, noise, repeats),
                 max_shots=max_shots,
                 max_failures=max_errors,
                 batch=batch,
@@ -106,7 +99,8 @@ def calculate_logical_error_rates(probabilities=PROBABILITIES,
                 'k': code.k,
                 'd': code.d,
                 'p': float(p),
-                'q': float(q),
+                'q': noise,
+                'rounds': repeats,
                 'rate': rate,
                 'errors': errors,
                 'shots': shots,
@@ -121,6 +115,34 @@ def calculate_logical_error_rates(probabilities=PROBABILITIES,
 
     return records
 
+def check_noise(q, p):
+    """The measurement error probability of one point, where "p" means equal to the data error."""
+
+    if q == "p":
+        return float(p)
+
+    if isinstance(q, str):
+        raise ValueError(f'q must be a number or "p", got {q!r}.')
+
+    return float(q)
+
+
+def round_count(rounds, code):
+    """The number of rounds for one code, where "d" means its distance."""
+
+    if rounds == "d":
+        return code.d
+
+    if isinstance(rounds, str):
+        raise ValueError(
+            f'rounds must be an integer or "d", got {rounds!r}.')
+
+    if int(rounds) < 1:
+        raise ValueError(f"rounds must be at least 1, got {rounds!r}.")
+
+    return int(rounds)
+
+
 # ============================================================
 # III - Plot the logical error rates.
 # ============================================================
@@ -128,17 +150,7 @@ def plot_logical_error_rates(records, uncertainty=DEFAULT_UNCERTAINTY,
                              extreme_geometry_logical_error_rate_order=None,
                              xscale="log", yscale="log", figsize=FIGURE_SIZE,
                              dpi=RESOLUTION, save_to=None):
-    """Plot the logical error rate against the physical one, one line per
-    geometry.
-
-    The uncertainty on a point is the likelihood-ratio interval of its own
-    shots, shaded around the curve, so the band is not the same width
-    everywhere.  A point that saw no failure at all sits on zero, which a
-    logarithmic axis cannot show.
-
-    Many geometries crowd the figure.  Ask for an extreme order instead and
-    one line is drawn, taking at each physical error rate the geometry that
-    fails most or least often, coloured by whichever geometry that is.
+    """Plot the logical error rate against the physical one, one line per geometry.
 
     Parameters
     ----------
@@ -146,13 +158,11 @@ def plot_logical_error_rates(records, uncertainty=DEFAULT_UNCERTAINTY,
         The collected points, as returned by calculate_logical_error_rates.
 
     uncertainty : bool, optional
-        Shade the uncertainty band around every curve.  Defaults to
-        DEFAULT_UNCERTAINTY.  Ignored under an extreme order, whose line
-        changes geometry from point to point.
+        Shade the uncertainty band around every curve, unless an extreme order
+        is given.
 
     extreme_geometry_logical_error_rate_order : {'highest', 'lowest'}, optional
-        Draw one line of the extreme geometry per physical error rate rather
-        than one line per geometry.  Left out, every geometry is drawn.
+        Draw only the geometry that fails most or least at each error rate.
 
     xscale : {'log', 'linear'}, optional
         Scale of the physical error rate axis.
@@ -161,10 +171,10 @@ def plot_logical_error_rates(records, uncertainty=DEFAULT_UNCERTAINTY,
         Scale of the logical error rate axis.
 
     figsize : tuple of float, optional
-        Width and height of the figure in inches.  Defaults to FIGURE_SIZE.
+        Width and height of the figure in inches.
 
     dpi : int, optional
-        Resolution in dots per inch.  Defaults to RESOLUTION.
+        Resolution in dots per inch.
 
     save_to : str or pathlib.Path, optional
         Where to write the figure.
@@ -237,11 +247,7 @@ def plot_logical_error_rates(records, uncertainty=DEFAULT_UNCERTAINTY,
 
 
 def group_by_geometry(records):
-    """Gather the records of each geometry, keyed by geometry_key.
-
-    The geometries keep the order in which they first appear in the records,
-    so a figure drawn from the same sweep always colours them the same way.
-    """
+    """Gather the records of each geometry, in the order the geometries first appear."""
 
     groups = {}
 
@@ -263,14 +269,10 @@ def geometry_colours(groups):
 def draw_geometry_curves(ax, groups, colours, uncertainty=DEFAULT_UNCERTAINTY):
     """Draw one line per geometry on ax, shaded with its own uncertainty.
 
-    The band around a curve is the likelihood-ratio interval of that point's
-    own shots, so it is not the same width everywhere: a point that stopped
-    early on max_errors is better pinned down than one that saw few failures.
-
     Parameters
     ----------
     ax : matplotlib.axes.Axes
-        The axes to draw on.  Its scales and labels are left alone.
+        The axes to draw on.
 
     groups : dict
         The records of each geometry, as group_by_geometry returns them.
@@ -326,14 +328,8 @@ def geometry_label(key):
 
 
 def plot_extreme_geometry(ax, records, colours, order):
-    """Draw the geometry that fails most or least often at each error rate.
-
-    Every segment takes the colour of the geometry holding the extreme at its
-    left end, so a change of colour marks where the ranking turns over.  Where
-    the extreme is shared, no geometry holds it and the point is drawn in
-    TIE_COLOUR: at p = 0 nothing fails, so every geometry ties at zero.
-
-    Returns the records it drew, each with the colour it was drawn in.
+    """Draw the geometry that fails most or least at each error rate, and return
+    the records drawn with their colours.
     """
 
     pick = max if order == "highest" else min
@@ -365,12 +361,7 @@ def plot_extreme_geometry(ax, records, colours, order):
 
 
 def percentage_axis(axis, scale, values):
-    """Label an error rate axis in percent.
-
-    A log axis spanning a couple of decades is labelled inside the decade as
-    well, where matplotlib would otherwise write powers of ten; over a wider
-    range those labels would overlap, so the decades carry it alone.
-    """
+    """Label an error rate axis in percent, inside the decades too if the range is narrow."""
 
     percent = FuncFormatter(lambda rate, _: f"{100 * rate:g}%")
 
@@ -383,20 +374,52 @@ def percentage_axis(axis, scale, values):
         axis.set_minor_formatter(percent if narrow else NullFormatter())
 
 
-def noise_description(records):
-    """Name the measurement noise a sweep was run with."""
+def round_description(records):
+    """Say how long the codes were stored for."""
 
-    qs = sorted({record['q'] for record in records})
+    counts = {record['rounds'] for record in records}
 
-    return ("noiseless circuit" if qs == [0.0]
-            else rf"measurement noise $q = {100 * qs[0]:g}\%$")
+    if len(counts) > 1 and all(record['rounds'] == record['d']
+                               for record in records):
+        return "d rounds"                       # one per unit of distance
+
+    if len(counts) > 1:
+        return f"{min(counts)} to {max(counts)} rounds"
+
+    count, = counts
+
+    return "one round" if count == 1 else f"{count} rounds"
+
+
+def check_description(records):
+    """Say how far the checks were trusted."""
+
+    noises = {record['q'] for record in records}
+
+    if noises == {0.0}:
+        return "perfect checks"
+
+    if all(record['q'] == record['p'] for record in records):
+        return "noisy checks, $q = p$"
+
+    if len(noises) == 1:
+        noise, = noises
+        return rf"noisy checks, $q = {100 * noise:g}\%$"
+
+    return "mixed checks"
+
+
+def circuit_description(records):
+    """Name the circuit a set of points was sampled from."""
+
+    return f"{round_description(records)} of {check_description(records)}"
 
 
 def figure_title(records):
-    """Name the experiment, and the measurement noise it was run with."""
+    """Name the experiment, and the circuit every curve was sampled from."""
 
     return ("Physical Error Rate vs Logical Error Rate, "
-            f"{noise_description(records)}")
+            f"{circuit_description(records)}")
 
 
 def parameter_line(records, xscale, yscale, order=None):
@@ -421,29 +444,21 @@ def parameter_line(records, xscale, yscale, order=None):
 # ============================================================
 # IV - Run experiment.
 # ============================================================
-def run(probabilities=PROBABILITIES, geometries=GEOMETRIES, q=Q,
+def run(probabilities=PROBABILITIES, geometries=GEOMETRIES,
         max_shots=MAX_SHOTS, max_errors=MAX_ERRORS, batch=BATCH, seed=SEED,
         progress=False, uncertainty=DEFAULT_UNCERTAINTY,
         extreme_geometry_logical_error_rate_order=None, xscale="log",
         yscale="log", figsize=FIGURE_SIZE, dpi=RESOLUTION, save_to=None):
     """Sweep the physical error rate for several geometries, and plot the result.
 
-    This is the slowest experiment in the package, but much less slow than the
-    shot counts suggest: the points that would cost the most stop early.
-
     Parameters
     ----------
     probabilities : float or array of float, optional
-        Values of p to sweep, each handed to memory_circuit as its data error
-        probability.
+        Physical error rates to sweep.
 
     geometries : list of tuple, optional
         The lattices to compare, as (alpha, delta, beta) triples or ToricCode
         objects.
-
-    q : float, optional
-        Stabilizer measurement error probability, as memory_circuit takes it,
-        shared by every point.
 
     max_shots : int, optional
         Most shots to sample at any one point.
@@ -464,8 +479,7 @@ def run(probabilities=PROBABILITIES, geometries=GEOMETRIES, q=Q,
         Shade the uncertainty band around every curve.
 
     extreme_geometry_logical_error_rate_order : {'highest', 'lowest'}, optional
-        Draw one line of the extreme geometry per physical error rate rather
-        than one line per geometry.  Left out, every geometry is drawn.
+        Draw only the geometry that fails most or least at each error rate.
 
     xscale : {'log', 'linear'}, optional
         Scale of the physical error rate axis.
@@ -484,7 +498,7 @@ def run(probabilities=PROBABILITIES, geometries=GEOMETRIES, q=Q,
     """
 
     records = calculate_logical_error_rates(
-        probabilities, geometries, q=q, max_shots=max_shots,
+        probabilities, geometries, max_shots=max_shots,
         max_errors=max_errors, batch=batch, seed=seed, progress=progress)
 
     plot_logical_error_rates(

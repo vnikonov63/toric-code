@@ -51,8 +51,7 @@ def toric_pauli(code, axis, edges):
     Returns
     -------
     stim.PauliString
-        Pauli string of length n, with the specified operator acting
-        on the selected edges and identity operators elsewhere.
+        Pauli string of length n acting only on the selected edges.
     """
 
     if axis not in ("X", "Z"):
@@ -147,8 +146,7 @@ def memory_circuit(code, p, q=0.0, rounds=1):
 # ============================================================
 
 def toric_ground_circuit(code, initial_state):
-    """Prepare a toric-code logical ground state using stabilizer measurements
-    and measurement-based feedback.
+    """Prepare a toric-code ground state using stabilizer measurements and feedback.
 
     Parameters
     ----------

@@ -25,14 +25,10 @@ RESOLUTION = 200
 def calculate_distances(geometries, betas):
     """Calculate the shortest cycle length for each geometry and twist.
 
-        Parameters
+    Parameters
     ----------
     geometries : list of tuple
-        List of lattice geometries, where each tuple contains:
-            alpha : int
-                Horizontal lattice dimension.
-            delta : int
-                Vertical lattice dimension.
+        The (alpha, delta) lattice geometries.
 
     betas : list of int
         Twist parameters for which the distances are calculated.
@@ -40,9 +36,7 @@ def calculate_distances(geometries, betas):
     Returns
     -------
     list of list of int
-        Distance values for each geometry.
-        Each inner list contains the distances corresponding
-        to the twist parameters in betas.
+        One list per geometry, holding its distance at each twist in betas.
     """
 
     distances = []
@@ -68,11 +62,7 @@ def plot_distances(geometries, betas, distances,
     Parameters
     ----------
     geometries : list of tuple
-        List of lattice geometries, where each tuple contains:
-            alpha : int
-                Horizontal lattice dimension.
-            delta : int
-                Vertical lattice dimension.
+        The (alpha, delta) lattice geometries.
 
     betas : list of int
         Twist parameters used in the calculation.
@@ -81,10 +71,10 @@ def plot_distances(geometries, betas, distances,
         Calculated distances for each geometry and twist parameter.
 
     figsize : tuple of float, optional
-        Width and height of the figure in inches.  Defaults to FIGURE_SIZE.
+        Width and height of the figure in inches.
 
     dpi : int, optional
-        Resolution in dots per inch.  Defaults to RESOLUTION.
+        Resolution in dots per inch.
 
     save_to : str or pathlib.Path, optional
         Where to write the figure.
@@ -92,8 +82,7 @@ def plot_distances(geometries, betas, distances,
     Returns
     -------
     None
-        Displays a plot comparing the distances for the different
-        lattice geometries.
+        Displays the plot, and saves it if save_to was given.
     """
 
     fig, ax = plt.subplots(figsize=figsize, dpi=dpi, layout="constrained")
@@ -152,22 +141,19 @@ def run(geometries=GEOMETRIES,
     Parameters
     ----------
     geometries : list of tuple, optional
-        Lattice geometries (alpha, delta) to compare.  Defaults to GEOMETRIES.
+        Lattice geometries (alpha, delta) to compare.
 
     betas : list of int, optional
-        Twist parameters to sweep.  Defaults to BETAS.
+        Twist parameters to sweep.
 
     figsize : tuple of float, optional
         Width and height of the figure in inches.
 
     dpi : int, optional
-        Resolution in dots per inch.  Defaults to RESOLUTION.
+        Resolution in dots per inch.
 
     save_to : str or pathlib.Path, optional
-        Where to write the figure, for inspecting it outside the notebook. 
-        A notebook caps how far an inline image can be enlarged, so save 
-        it and open it outside the browser to see the individual cells 
-        at full resolution.
+        Where to write the figure.
     """
 
     distances = calculate_distances(geometries, betas)

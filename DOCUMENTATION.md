@@ -5,6 +5,8 @@
   * [logical\_error\_rate](#toric_code.logical_error_rate.logical_error_rate)
 * [toric\_code.experiments.logical\_error\_rate](#toric_code.experiments.logical_error_rate)
   * [calculate\_logical\_error\_rates](#toric_code.experiments.logical_error_rate.calculate_logical_error_rates)
+  * [check\_noise](#toric_code.experiments.logical_error_rate.check_noise)
+  * [round\_count](#toric_code.experiments.logical_error_rate.round_count)
   * [plot\_logical\_error\_rates](#toric_code.experiments.logical_error_rate.plot_logical_error_rates)
   * [group\_by\_geometry](#toric_code.experiments.logical_error_rate.group_by_geometry)
   * [geometry\_colours](#toric_code.experiments.logical_error_rate.geometry_colours)
@@ -13,24 +15,47 @@
   * [geometry\_label](#toric_code.experiments.logical_error_rate.geometry_label)
   * [plot\_extreme\_geometry](#toric_code.experiments.logical_error_rate.plot_extreme_geometry)
   * [percentage\_axis](#toric_code.experiments.logical_error_rate.percentage_axis)
-  * [noise\_description](#toric_code.experiments.logical_error_rate.noise_description)
+  * [round\_description](#toric_code.experiments.logical_error_rate.round_description)
+  * [check\_description](#toric_code.experiments.logical_error_rate.check_description)
+  * [circuit\_description](#toric_code.experiments.logical_error_rate.circuit_description)
   * [figure\_title](#toric_code.experiments.logical_error_rate.figure_title)
   * [parameter\_line](#toric_code.experiments.logical_error_rate.parameter_line)
   * [run](#toric_code.experiments.logical_error_rate.run)
 * [toric\_code.experiments.error\_strings](#toric_code.experiments.error_strings)
   * [calculate\_error\_strings](#toric_code.experiments.error_strings.calculate_error_strings)
   * [run](#toric_code.experiments.error_strings.run)
+* [toric\_code.experiments.noisy\_vs\_clean\_checks\_per\_code](#toric_code.experiments.noisy_vs_clean_checks_per_code)
+  * [ERROR\_RATE](#toric_code.experiments.noisy_vs_clean_checks_per_code.ERROR_RATE)
+  * [calculate\_failure\_by\_round](#toric_code.experiments.noisy_vs_clean_checks_per_code.calculate_failure_by_round)
+  * [check\_label](#toric_code.experiments.noisy_vs_clean_checks_per_code.check_label)
+  * [failure\_line](#toric_code.experiments.noisy_vs_clean_checks_per_code.failure_line)
+  * [parameter\_line](#toric_code.experiments.noisy_vs_clean_checks_per_code.parameter_line)
+  * [plot\_failure\_by\_round](#toric_code.experiments.noisy_vs_clean_checks_per_code.plot_failure_by_round)
+  * [run](#toric_code.experiments.noisy_vs_clean_checks_per_code.run)
 * [toric\_code.experiments.max\_distance\_per\_geometry](#toric_code.experiments.max_distance_per_geometry)
   * [calculate\_max\_distances](#toric_code.experiments.max_distance_per_geometry.calculate_max_distances)
   * [plot\_max\_distances](#toric_code.experiments.max_distance_per_geometry.plot_max_distances)
   * [run](#toric_code.experiments.max_distance_per_geometry.run)
+* [toric\_code.experiments.comparing\_decoder](#toric_code.experiments.comparing_decoder)
 * [toric\_code.experiments](#toric_code.experiments)
+* [toric\_code.experiments.exhaustive\_logical\_error\_rate](#toric_code.experiments.exhaustive_logical_error_rate)
+  * [ERROR\_RATE](#toric_code.experiments.exhaustive_logical_error_rate.ERROR_RATE)
+  * [CHECK\_ERROR\_RATE](#toric_code.experiments.exhaustive_logical_error_rate.CHECK_ERROR_RATE)
+  * [ROUNDS](#toric_code.experiments.exhaustive_logical_error_rate.ROUNDS)
+  * [calculate\_error\_rates](#toric_code.experiments.exhaustive_logical_error_rate.calculate_error_rates)
+  * [best\_cell](#toric_code.experiments.exhaustive_logical_error_rate.best_cell)
+  * [title\_lines](#toric_code.experiments.exhaustive_logical_error_rate.title_lines)
+  * [plot\_error\_rates](#toric_code.experiments.exhaustive_logical_error_rate.plot_error_rates)
+  * [run](#toric_code.experiments.exhaustive_logical_error_rate.run)
 * [toric\_code.experiments.threshold\_estimation](#toric_code.experiments.threshold_estimation)
   * [failure\_rate](#toric_code.experiments.threshold_estimation.failure_rate)
   * [interpolate\_crossing](#toric_code.experiments.threshold_estimation.interpolate_crossing)
-  * [curve\_crossings](#toric_code.experiments.threshold_estimation.curve_crossings)
+  * [curve\_crossing](#toric_code.experiments.threshold_estimation.curve_crossing)
   * [pairwise\_crossings](#toric_code.experiments.threshold_estimation.pairwise_crossings)
   * [threshold\_band](#toric_code.experiments.threshold_estimation.threshold_band)
+  * [draw\_threshold\_band](#toric_code.experiments.threshold_estimation.draw_threshold_band)
+  * [band\_text](#toric_code.experiments.threshold_estimation.band_text)
+  * [band\_patch](#toric_code.experiments.threshold_estimation.band_patch)
   * [plot\_threshold](#toric_code.experiments.threshold_estimation.plot_threshold)
   * [threshold\_line](#toric_code.experiments.threshold_estimation.threshold_line)
   * [run](#toric_code.experiments.threshold_estimation.run)
@@ -46,12 +71,6 @@
   * [calculate\_distances](#toric_code.experiments.exhaustive_distance_list.calculate_distances)
   * [plot\_distances](#toric_code.experiments.exhaustive_distance_list.plot_distances)
   * [run](#toric_code.experiments.exhaustive_distance_list.run)
-* [toric\_code.experiments.noisy\_vs\_perfect\_checks](#toric_code.experiments.noisy_vs_perfect_checks)
-  * [enumerate\_codes](#toric_code.experiments.noisy_vs_perfect_checks.enumerate_codes)
-  * [calculate\_measurement\_noise](#toric_code.experiments.noisy_vs_perfect_checks.calculate_measurement_noise)
-  * [threshold\_band](#toric_code.experiments.noisy_vs_perfect_checks.threshold_band)
-  * [plot\_measurement\_noise](#toric_code.experiments.noisy_vs_perfect_checks.plot_measurement_noise)
-  * [run](#toric_code.experiments.noisy_vs_perfect_checks.run)
 * [toric\_code.core](#toric_code.core)
   * [ToricCode](#toric_code.core.ToricCode)
     * [vertex](#toric_code.core.ToricCode.vertex)
@@ -82,25 +101,16 @@
 
 Kitaev toric code on a (possibly twisted) periodic square lattice.
 
-The centre of the package is the :class:`ToricCode` class in
-:mod:`toric_code.core`.  It owns the geometry: the vertices, the qubits on
-the edges, the star and plaquette stabilizers, the logical loops, and the
-binary check matrices built from them.  Everything else in the package takes
-a ToricCode and does something with it:
-
+### Example
     from toric_code import ToricCode, memory_circuit
 
     code = ToricCode(3)             # the [[18, 2, 3]] square torus
     code = ToricCode(4, 8, 4)       # 4 columns, 8 rows, twist 4
 
-Experiments live in :mod:`toric_code.experiments`, one self-contained module
-each, and are showcased in notebooks/getting_started.ipynb:
+Experiments must be imported by hand, because they pull in matplotlib:
 
     from toric_code.experiments import distance_vs_twist
     distance_vs_twist.run()
-
-Experiments are deliberately left out of this namespace and must be imported by
-hand, because they pull in matplotlib.
 
 <a id="toric_code.logical_error_rate"></a>
 
@@ -127,8 +137,7 @@ circuit : stim.Circuit
 max_shots : int
     Maximum number of shots to sample.
 max_failures : int or None
-    Maximum number of logical failures before stopping.
-    If None, sampling continues until max_shots is reached.
+    Maximum number of logical failures before stopping, or None for no limit.
 batch : int
     Number of shots generated per batch.
 seed : int
@@ -151,6 +160,7 @@ Tuple
 def calculate_logical_error_rates(probabilities=PROBABILITIES,
                                   geometries=GEOMETRIES,
                                   q=Q,
+                                  rounds=ROUNDS,
                                   max_shots=MAX_SHOTS,
                                   max_errors=MAX_ERRORS,
                                   batch=BATCH,
@@ -158,43 +168,34 @@ def calculate_logical_error_rates(probabilities=PROBABILITIES,
                                   progress=False)
 ```
 
-Sample and decode a memory circuit over a grid of geometries and error
-rates.
-
-Every (geometry, error rate) pair is sampled by
-:func:`toric_code.logical_error_rate.logical_error_rate`, which stops early
-once it has seen max_errors failures.  The cheap points therefore do not
-cost the full max_shots: at a high physical error rate 500 failures arrive
-long before 100,000 shots do.
-
-The measurement noise q is one number for the whole sweep, so a run is
-either noiseless or noisy throughout; only p varies along a curve.
+Sample and decode a memory circuit for every geometry and error rate.
 
 Parameters
 ----------
 probabilities : float or array of float, optional
-    Values of p to sweep, each handed to memory_circuit as its data error
-    probability.  Defaults to PROBABILITIES.
+    Physical error rates to sweep.
 
 geometries : list of tuple, optional
     The lattices to compare, as (alpha, delta, beta) triples or ToricCode
-    objects.  Defaults to GEOMETRIES.
+    objects.
 
-q : float, optional
-    Stabilizer measurement error probability, as memory_circuit takes it,
-    shared by every point.  Defaults to Q, a noiseless circuit.
+q : float or 'p', optional
+    Probability of a measurement error, or 'p' to match the data error.
+
+rounds : int or 'd', optional
+    Rounds of syndrome extraction, or 'd' to use each code's distance.
 
 max_shots : int, optional
-    Most shots to sample at any one point.  Defaults to MAX_SHOTS.
+    Most shots to sample at any one point.
 
 max_errors : int, optional
-    Failures after which a point stops early.  Defaults to MAX_ERRORS.
+    Failures after which a point stops early.
 
 batch : int, optional
-    Shots sampled per batch.  Defaults to BATCH.
+    Shots sampled per batch.
 
 seed : int, optional
-    Random seed for reproducibility.  Defaults to SEED.
+    Random seed for reproducibility.
 
 progress : bool, optional
     Print each point as it finishes.
@@ -202,9 +203,27 @@ progress : bool, optional
 Returns
 -------
 list of dict
-    One entry per point, carrying its shot and error counts along with the
-    geometry, the code parameters, the probabilities it was run at and
-    the sampling budget it was given.
+    The geometry, circuit, counts and sampling budget of each point.
+
+<a id="toric_code.experiments.logical_error_rate.check_noise"></a>
+
+#### check\_noise
+
+```python
+def check_noise(q, p)
+```
+
+The measurement error probability of one point, where "p" means equal to the data error.
+
+<a id="toric_code.experiments.logical_error_rate.round_count"></a>
+
+#### round\_count
+
+```python
+def round_count(rounds, code)
+```
+
+The number of rounds for one code, where "d" means its distance.
 
 <a id="toric_code.experiments.logical_error_rate.plot_logical_error_rates"></a>
 
@@ -221,17 +240,7 @@ def plot_logical_error_rates(records,
                              save_to=None)
 ```
 
-Plot the logical error rate against the physical one, one line per
-geometry.
-
-The uncertainty on a point is the likelihood-ratio interval of its own
-shots, shaded around the curve, so the band is not the same width
-everywhere.  A point that saw no failure at all sits on zero, which a
-logarithmic axis cannot show.
-
-Many geometries crowd the figure.  Ask for an extreme order instead and
-one line is drawn, taking at each physical error rate the geometry that
-fails most or least often, coloured by whichever geometry that is.
+Plot the logical error rate against the physical one, one line per geometry.
 
 Parameters
 ----------
@@ -239,13 +248,11 @@ records : list of dict
     The collected points, as returned by calculate_logical_error_rates.
 
 uncertainty : bool, optional
-    Shade the uncertainty band around every curve.  Defaults to
-    DEFAULT_UNCERTAINTY.  Ignored under an extreme order, whose line
-    changes geometry from point to point.
+    Shade the uncertainty band around every curve, unless an extreme order
+    is given.
 
 extreme_geometry_logical_error_rate_order : {'highest', 'lowest'}, optional
-    Draw one line of the extreme geometry per physical error rate rather
-    than one line per geometry.  Left out, every geometry is drawn.
+    Draw only the geometry that fails most or least at each error rate.
 
 xscale : {'log', 'linear'}, optional
     Scale of the physical error rate axis.
@@ -254,10 +261,10 @@ yscale : {'log', 'linear'}, optional
     Scale of the logical error rate axis.
 
 figsize : tuple of float, optional
-    Width and height of the figure in inches.  Defaults to FIGURE_SIZE.
+    Width and height of the figure in inches.
 
 dpi : int, optional
-    Resolution in dots per inch.  Defaults to RESOLUTION.
+    Resolution in dots per inch.
 
 save_to : str or pathlib.Path, optional
     Where to write the figure.
@@ -275,10 +282,7 @@ None
 def group_by_geometry(records)
 ```
 
-Gather the records of each geometry, keyed by geometry_key.
-
-The geometries keep the order in which they first appear in the records,
-so a figure drawn from the same sweep always colours them the same way.
+Gather the records of each geometry, in the order the geometries first appear.
 
 <a id="toric_code.experiments.logical_error_rate.geometry_colours"></a>
 
@@ -300,14 +304,10 @@ def draw_geometry_curves(ax, groups, colours, uncertainty=DEFAULT_UNCERTAINTY)
 
 Draw one line per geometry on ax, shaded with its own uncertainty.
 
-The band around a curve is the likelihood-ratio interval of that point's
-own shots, so it is not the same width everywhere: a point that stopped
-early on max_errors is better pinned down than one that saw few failures.
-
 Parameters
 ----------
 ax : matplotlib.axes.Axes
-    The axes to draw on.  Its scales and labels are left alone.
+    The axes to draw on.
 
 groups : dict
     The records of each geometry, as group_by_geometry returns them.
@@ -350,14 +350,8 @@ Name a geometry by its twist parameters and its [[n, k, d]].
 def plot_extreme_geometry(ax, records, colours, order)
 ```
 
-Draw the geometry that fails most or least often at each error rate.
-
-Every segment takes the colour of the geometry holding the extreme at its
-left end, so a change of colour marks where the ranking turns over.  Where
-the extreme is shared, no geometry holds it and the point is drawn in
-TIE_COLOUR: at p = 0 nothing fails, so every geometry ties at zero.
-
-Returns the records it drew, each with the colour it was drawn in.
+Draw the geometry that fails most or least at each error rate, and return
+the records drawn with their colours.
 
 <a id="toric_code.experiments.logical_error_rate.percentage_axis"></a>
 
@@ -367,21 +361,37 @@ Returns the records it drew, each with the colour it was drawn in.
 def percentage_axis(axis, scale, values)
 ```
 
-Label an error rate axis in percent.
+Label an error rate axis in percent, inside the decades too if the range is narrow.
 
-A log axis spanning a couple of decades is labelled inside the decade as
-well, where matplotlib would otherwise write powers of ten; over a wider
-range those labels would overlap, so the decades carry it alone.
+<a id="toric_code.experiments.logical_error_rate.round_description"></a>
 
-<a id="toric_code.experiments.logical_error_rate.noise_description"></a>
-
-#### noise\_description
+#### round\_description
 
 ```python
-def noise_description(records)
+def round_description(records)
 ```
 
-Name the measurement noise a sweep was run with.
+Say how long the codes were stored for.
+
+<a id="toric_code.experiments.logical_error_rate.check_description"></a>
+
+#### check\_description
+
+```python
+def check_description(records)
+```
+
+Say how far the checks were trusted.
+
+<a id="toric_code.experiments.logical_error_rate.circuit_description"></a>
+
+#### circuit\_description
+
+```python
+def circuit_description(records)
+```
+
+Name the circuit a set of points was sampled from.
 
 <a id="toric_code.experiments.logical_error_rate.figure_title"></a>
 
@@ -391,7 +401,7 @@ Name the measurement noise a sweep was run with.
 def figure_title(records)
 ```
 
-Name the experiment, and the measurement noise it was run with.
+Name the experiment, and the circuit every curve was sampled from.
 
 <a id="toric_code.experiments.logical_error_rate.parameter_line"></a>
 
@@ -410,7 +420,6 @@ Spell out the sweep, the axes and the sampling budget behind the curves.
 ```python
 def run(probabilities=PROBABILITIES,
         geometries=GEOMETRIES,
-        q=Q,
         max_shots=MAX_SHOTS,
         max_errors=MAX_ERRORS,
         batch=BATCH,
@@ -427,22 +436,14 @@ def run(probabilities=PROBABILITIES,
 
 Sweep the physical error rate for several geometries, and plot the result.
 
-This is the slowest experiment in the package, but much less slow than the
-shot counts suggest: the points that would cost the most stop early.
-
 Parameters
 ----------
 probabilities : float or array of float, optional
-    Values of p to sweep, each handed to memory_circuit as its data error
-    probability.
+    Physical error rates to sweep.
 
 geometries : list of tuple, optional
     The lattices to compare, as (alpha, delta, beta) triples or ToricCode
     objects.
-
-q : float, optional
-    Stabilizer measurement error probability, as memory_circuit takes it,
-    shared by every point.
 
 max_shots : int, optional
     Most shots to sample at any one point.
@@ -463,8 +464,7 @@ uncertainty : bool, optional
     Shade the uncertainty band around every curve.
 
 extreme_geometry_logical_error_rate_order : {'highest', 'lowest'}, optional
-    Draw one line of the extreme geometry per physical error rate rather
-    than one line per geometry.  Left out, every geometry is drawn.
+    Draw only the geometry that fails most or least at each error rate.
 
 xscale : {'log', 'linear'}, optional
     Scale of the physical error rate axis.
@@ -495,25 +495,18 @@ def calculate_error_strings()
 
 Apply an open and a closed X string, and read off what each one does.
 
-The open string is corrected twice over: once along the path the error
-actually took, and once along the shorter path that closes the loop the
-other way around the torus.  Both restore every stabilizer; only one
-leaves the logical operators alone.  The closed string is left
-uncorrected, because there is nothing in its syndrome to correct.
-
 Returns
 -------
 code : ToricCode
     The lattice everything is measured on.
 
 open_string : dict
-    ``edges``, the qubits the X errors sit on; ``syndrome``, the
-    positions of the magnetic fluxes; and ``recoveries``, a list of
-    ``(label, checks_ok, logical_z)`` for each correction tried.
+    The error ``edges``, the flux positions in ``syndrome``, and the
+    ``recoveries`` as ``(label, checks_ok, logical_z)`` tuples.
 
 closed_string : dict
-    ``edges`` and ``syndrome`` as above, and ``logical_z``, the
-    expectation of each logical Z with no correction applied.
+    ``edges`` and ``syndrome`` as above, and the uncorrected ``logical_z``
+    expectations.
 
 <a id="toric_code.experiments.error_strings.run"></a>
 
@@ -524,6 +517,207 @@ def run()
 ```
 
 Apply an open and a closed X string and report what each one did.
+
+<a id="toric_code.experiments.noisy_vs_clean_checks_per_code"></a>
+
+# toric\_code.experiments.noisy\_vs\_clean\_checks\_per\_code
+
+<a id="toric_code.experiments.noisy_vs_clean_checks_per_code.ERROR_RATE"></a>
+
+#### ERROR\_RATE
+
+p, and the checks' q with it
+
+<a id="toric_code.experiments.noisy_vs_clean_checks_per_code.calculate_failure_by_round"></a>
+
+#### calculate\_failure\_by\_round
+
+```python
+def calculate_failure_by_round(geometry=GEOMETRY,
+                               p=ERROR_RATE,
+                               max_shots=MAX_SHOTS,
+                               max_errors=MAX_ERRORS,
+                               batch=BATCH,
+                               seed=SEED,
+                               progress=False)
+```
+
+Sample one code for 1 to d rounds, once with perfect checks and once with
+q = p.
+
+
+Parameters
+----------
+geometry : tuple or ToricCode, optional
+    The lattice to study, as an (alpha, delta, beta) triple or a ToricCode.
+
+p : float, optional
+    Data error rate, also used as the measurement error rate of the noisy
+    checks.
+
+max_shots : int, optional
+    Most shots to sample at any one point.
+
+max_errors : int, optional
+    Failures after which a point stops early.
+
+batch : int, optional
+    Shots sampled per batch.
+
+seed : int, optional
+    Random seed for reproducibility.
+
+progress : bool, optional
+    Print each point as it finishes.
+
+Returns
+-------
+tuple
+    The ToricCode studied, and a dict mapping 'perfect' and 'noisy' to
+    their list of points.
+
+<a id="toric_code.experiments.noisy_vs_clean_checks_per_code.check_label"></a>
+
+#### check\_label
+
+```python
+def check_label(checks, p)
+```
+
+Name a check model for the legend, with the q it was run at.
+
+<a id="toric_code.experiments.noisy_vs_clean_checks_per_code.failure_line"></a>
+
+#### failure\_line
+
+```python
+def failure_line(code, curves)
+```
+
+State the whole-experiment failure the task asks to report.
+
+Returns
+-------
+str
+    The failure of each model after d rounds, and the factor between them.
+
+<a id="toric_code.experiments.noisy_vs_clean_checks_per_code.parameter_line"></a>
+
+#### parameter\_line
+
+```python
+def parameter_line(code, curves)
+```
+
+Describe the sampling budget the curves were drawn from.
+
+<a id="toric_code.experiments.noisy_vs_clean_checks_per_code.plot_failure_by_round"></a>
+
+#### plot\_failure\_by\_round
+
+```python
+def plot_failure_by_round(code,
+                          p,
+                          curves,
+                          uncertainty=DEFAULT_UNCERTAINTY,
+                          yscale="linear",
+                          figsize=FIGURE_SIZE,
+                          dpi=RESOLUTION,
+                          save_to=None)
+```
+
+Plot the logical error rate against the number of rounds, one curve per check model.
+
+Parameters
+----------
+code : ToricCode
+    The code the curves belong to, as calculate_failure_by_round returns.
+
+p : float
+    The data error rate both models were run at, for the legend.
+
+curves : dict
+    The points of either model, as calculate_failure_by_round returns.
+
+uncertainty : bool, optional
+    Shade the likelihood-ratio interval around each curve.
+
+yscale : {'linear', 'log'}, optional
+    Scale of the failure axis.
+
+figsize : tuple of float, optional
+    Width and height of the figure in inches.
+
+dpi : int, optional
+    Resolution in dots per inch.
+
+save_to : str or pathlib.Path, optional
+    Where to write the figure.
+
+Returns
+-------
+None
+    Displays the figure.
+
+<a id="toric_code.experiments.noisy_vs_clean_checks_per_code.run"></a>
+
+#### run
+
+```python
+def run(geometry=GEOMETRY,
+        p=ERROR_RATE,
+        max_shots=MAX_SHOTS,
+        max_errors=MAX_ERRORS,
+        batch=BATCH,
+        seed=SEED,
+        progress=False,
+        uncertainty=DEFAULT_UNCERTAINTY,
+        yscale="linear",
+        figsize=FIGURE_SIZE,
+        dpi=RESOLUTION,
+        save_to=None)
+```
+
+Plot how one code fails over more rounds, with perfect and with noisy checks.
+
+Parameters
+----------
+geometry : tuple or ToricCode, optional
+    The lattice to study, as an (alpha, delta, beta) triple or a ToricCode.
+
+p : float, optional
+    Data error rate, also used as the measurement error rate of the noisy
+    checks.
+
+max_shots : int, optional
+    Most shots to sample at any one point.
+
+max_errors : int, optional
+    Failures after which a point stops early.
+
+batch : int, optional
+    Shots sampled per batch.
+
+seed : int, optional
+    Random seed for reproducibility.
+
+progress : bool, optional
+    Print each point as it finishes.
+
+uncertainty : bool, optional
+    Shade the likelihood-ratio interval around each curve.
+
+yscale : {'linear', 'log'}, optional
+    Scale of the failure axis.
+
+figsize : tuple of float, optional
+    Width and height of the figure in inches.
+
+dpi : int, optional
+    Resolution in dots per inch.
+
+save_to : str or pathlib.Path, optional
+    Where to write the figure.
 
 <a id="toric_code.experiments.max_distance_per_geometry"></a>
 
@@ -538,10 +732,6 @@ def calculate_max_distances(max_physical_qubits)
 ```
 
 Calculate the largest reachable distance for every code size up to a bound.
-
-A code has n = 2 * alpha * delta physical qubits, so only even n exist and
-the sweep steps by two.  For each of them every geometry and every twist is
-searched, and the best distance kept.
 
 Parameters
 ----------
@@ -570,9 +760,6 @@ def plot_max_distances(sizes,
 
 Plot the largest reachable distance against the number of physical qubits.
 
-The square root of n is drawn alongside it: no code on n qubits has ever
-been found to beat it, and the best ones sit right on it.
-
 Parameters
 ----------
 sizes : list of int
@@ -582,10 +769,10 @@ distances : list of int
     The largest distance reachable on each size.
 
 figsize : tuple of float, optional
-    Width and height of the figure in inches.  Defaults to FIGURE_SIZE.
+    Width and height of the figure in inches.
 
 dpi : int, optional
-    Resolution in dots per inch.  Defaults to RESOLUTION.
+    Resolution in dots per inch.
 
 save_to : str or pathlib.Path, optional
     Where to write the figure.
@@ -611,8 +798,7 @@ Sweep the number of physical qubits and plot the best distance each reaches.
 Parameters
 ----------
 max_physical_qubits : int, optional
-    Largest number of physical qubits to look at.  Defaults to
-    MAX_PHYSICAL_QUBITS.
+    Largest number of physical qubits to look at.
 
 figsize : tuple of float, optional
     Width and height of the figure in inches.
@@ -623,16 +809,15 @@ dpi : int, optional
 save_to : str or pathlib.Path, optional
     Where to write the figure.
 
+<a id="toric_code.experiments.comparing_decoder"></a>
+
+# toric\_code.experiments.comparing\_decoder
+
 <a id="toric_code.experiments"></a>
 
 # toric\_code.experiments
 
-Experiments on the toric code.
-
-Each module here is one self-contained experiment: it owns its parameters,
-computes its data, and draws its figure.  Nothing is executed on import, so an
-experiment is run by calling its ``run()``. Every experiment produces a figure 
-of its own, using `matplotlib` internally. 
+Experiments on the toric code, each run by calling its ``run()``.
 
 ### Example
 ``
@@ -646,11 +831,226 @@ of its own, using `matplotlib` internally.
     - distance_vs_twist
     - error_strings
     - exhaustive_distance_list
+    - exhaustive_logical_error_rate
     - logical_error_rate
     - max_distance_geometry_share
     - max_distance_per_geometry
-    - noisy_vs_perfect_checks
+    - noisy_vs_clean_checks_per_code
     - threshold_estimation
+
+<a id="toric_code.experiments.exhaustive_logical_error_rate"></a>
+
+# toric\_code.experiments.exhaustive\_logical\_error\_rate
+
+<a id="toric_code.experiments.exhaustive_logical_error_rate.ERROR_RATE"></a>
+
+#### ERROR\_RATE
+
+p, the data error
+
+<a id="toric_code.experiments.exhaustive_logical_error_rate.CHECK_ERROR_RATE"></a>
+
+#### CHECK\_ERROR\_RATE
+
+q: a number, or "p" to follow p
+
+<a id="toric_code.experiments.exhaustive_logical_error_rate.ROUNDS"></a>
+
+#### ROUNDS
+
+an int, or "d" for the distance
+
+<a id="toric_code.experiments.exhaustive_logical_error_rate.calculate_error_rates"></a>
+
+#### calculate\_error\_rates
+
+```python
+def calculate_error_rates(physical_qubits=PHYSICAL_QUBITS,
+                          p=ERROR_RATE,
+                          q=CHECK_ERROR_RATE,
+                          rounds=ROUNDS,
+                          max_shots=MAX_SHOTS,
+                          max_errors=MAX_ERRORS,
+                          batch=BATCH,
+                          seed=SEED,
+                          progress=False)
+```
+
+Sample every code on a fixed number of qubits through the same circuit.
+
+Parameters
+----------
+physical_qubits : int
+    Number of physical qubits n, which must be even.
+
+p : float, optional
+    Probability of a physical Z error per qubit per round.
+
+q : float or "p", optional
+    Probability of a measurement error, or "p" to match the data error.
+
+rounds : int or "d", optional
+    Rounds of syndrome extraction, or "d" to use each code's distance.
+
+max_shots : int, optional
+    Most shots to sample per cell.
+
+max_errors : int, optional
+    Failures after which a cell stops early.
+
+batch : int, optional
+    Shots sampled per batch.
+
+seed : int, optional
+    Random seed for reproducibility.
+
+progress : bool, optional
+    Print each cell as it finishes.
+
+Returns
+-------
+lattices : list of tuple
+    The (alpha, delta) geometries, one per row of the grid.
+
+grid : numpy.ndarray
+    Logical error rates indexed by [row, beta], NaN where there is no
+    valid code.
+
+cells : list of dict
+    The geometry, distance, circuit and counts of each sampled cell.
+
+<a id="toric_code.experiments.exhaustive_logical_error_rate.best_cell"></a>
+
+#### best\_cell
+
+```python
+def best_cell(cells)
+```
+
+The cell with the lowest logical error rate.
+
+Parameters
+----------
+cells : list of dict
+    The sampled cells, as calculate_error_rates returns them.
+
+Returns
+-------
+dict or None
+    The best cell, or None if there were none.
+
+<a id="toric_code.experiments.exhaustive_logical_error_rate.title_lines"></a>
+
+#### title\_lines
+
+```python
+def title_lines(physical_qubits, cells)
+```
+
+The figure's title: the qubit count, then the circuit settings.
+
+<a id="toric_code.experiments.exhaustive_logical_error_rate.plot_error_rates"></a>
+
+#### plot\_error\_rates
+
+```python
+def plot_error_rates(lattices,
+                     grid,
+                     physical_qubits,
+                     cells,
+                     figsize=FIGURE_SIZE,
+                     dpi=RESOLUTION,
+                     save_to=None)
+```
+
+Plot the logical error rates as a heatmap, marking the best code.
+
+Parameters
+----------
+lattices : list of tuple
+    The (alpha, delta) geometries, one per row of the grid.
+
+grid : numpy.ndarray
+    Logical error rates, as calculate_error_rates returns them.
+
+physical_qubits : int
+    Number of physical qubits n, used for the title.
+
+cells : list of dict
+    The sampled cells, used to describe the circuit in the title.
+
+figsize : tuple of float, optional
+    Width and height of the figure in inches.
+
+dpi : int, optional
+    Resolution in dots per inch.
+
+save_to : str or pathlib.Path, optional
+    Where to write the figure.
+
+Returns
+-------
+None
+    Displays the heatmap, and saves it if save_to was given.
+
+<a id="toric_code.experiments.exhaustive_logical_error_rate.run"></a>
+
+#### run
+
+```python
+def run(physical_qubits=PHYSICAL_QUBITS,
+        p=ERROR_RATE,
+        q=CHECK_ERROR_RATE,
+        rounds=ROUNDS,
+        max_shots=MAX_SHOTS,
+        max_errors=MAX_ERRORS,
+        batch=BATCH,
+        seed=SEED,
+        progress=False,
+        figsize=FIGURE_SIZE,
+        dpi=RESOLUTION,
+        save_to=None)
+```
+
+Plot the logical error rate of every code on a fixed number of qubits.
+
+Parameters
+----------
+physical_qubits : int, optional
+    Number of physical qubits n, which must be even.
+
+p : float, optional
+    Probability of a physical Z error per qubit per round.
+
+q : float or "p", optional
+    Probability of a measurement error, or "p" to match the data error.
+
+rounds : int or "d", optional
+    Rounds of syndrome extraction, or "d" to use each code's distance.
+
+max_shots : int, optional
+    Most shots to sample per cell.
+
+max_errors : int, optional
+    Failures after which a cell stops early.
+
+batch : int, optional
+    Shots sampled per batch.
+
+seed : int, optional
+    Random seed for reproducibility.
+
+progress : bool, optional
+    Print each cell as it finishes.
+
+figsize : tuple of float, optional
+    Width and height of the figure in inches.
+
+dpi : int, optional
+    Resolution in dots per inch.
+
+save_to : str or pathlib.Path, optional
+    Where to write the figure.
 
 <a id="toric_code.experiments.threshold_estimation"></a>
 
@@ -666,10 +1066,6 @@ def failure_rate(record)
 
 The logical error rate of a point, floored at one failure in its shots.
 
-A point that saw no failure at all sits on zero, which says only that the
-rate is below what its shots could resolve.  One failure in those shots is
-the closest honest stand-in, and keeps the point on a logarithmic axis.
-
 <a id="toric_code.experiments.threshold_estimation.interpolate_crossing"></a>
 
 #### interpolate\_crossing
@@ -680,25 +1076,15 @@ def interpolate_crossing(p0, gap0, p1, gap1)
 
 Where between two sampled error rates the gap changes sign.
 
-The gap is a log ratio, so it is interpolated against log p where both
-ends are positive, and against p itself when the sweep starts at p = 0.
+<a id="toric_code.experiments.threshold_estimation.curve_crossing"></a>
 
-<a id="toric_code.experiments.threshold_estimation.curve_crossings"></a>
-
-#### curve\_crossings
+#### curve\_crossing
 
 ```python
-def curve_crossings(small, large)
+def curve_crossing(small, large)
 ```
 
-The error rates at which the smaller code overtakes the larger one.
-
-Both arguments map a physical error rate to a logical one.  The gap
-log(large) - log(small) is negative while distance is still paying for
-itself, and turns positive once the larger code fails more often than the
-smaller one; each upward sign change is one crossing.  A pair can cross
-more than once if the two curves are close and the sampling is noisy, so
-every crossing is kept rather than only the first.
+The error rate at which the smaller code starts to overtake the larger.
 
 <a id="toric_code.experiments.threshold_estimation.pairwise_crossings"></a>
 
@@ -710,11 +1096,6 @@ def pairwise_crossings(records)
 
 Every crossing between two geometries of different distance.
 
-Each pair of codes is taken with the lower distance first, and contributes
-the physical error rates at which that lower-distance code starts to
-outperform the higher-distance one.  Pairs of equal distance are left out:
-neither of them is the one that distance is meant to beat.
-
 Parameters
 ----------
 records : list of dict
@@ -723,8 +1104,7 @@ records : list of dict
 Returns
 -------
 list of dict
-    One entry per crossing, carrying the error rate p at which it happens
-    and the two geometry keys it belongs to, lowest p first.
+    The error rate and two geometry keys of each crossing, lowest p first.
 
 <a id="toric_code.experiments.threshold_estimation.threshold_band"></a>
 
@@ -736,11 +1116,48 @@ def threshold_band(records)
 
 The lowest and highest pairwise crossing, as an interval in p.
 
-This is the estimate itself: below the lower end every pair of codes still
-rewards distance, above the upper end none of them does, and in between
-the family is changing its mind.  Returns None when nothing crosses in the
-sampled range, which usually means the sweep stopped short of the
-threshold on one side or the other.
+<a id="toric_code.experiments.threshold_estimation.draw_threshold_band"></a>
+
+#### draw\_threshold\_band
+
+```python
+def draw_threshold_band(ax, crossings)
+```
+
+Shade the threshold region on the physical error rate axis of ax.
+
+Parameters
+----------
+ax : matplotlib.axes.Axes
+    The axes to draw on.
+
+crossings : list of dict
+    The crossings, as pairwise_crossings returns them.
+
+Returns
+-------
+tuple of float or None
+    The lowest and highest crossing.
+
+<a id="toric_code.experiments.threshold_estimation.band_text"></a>
+
+#### band\_text
+
+```python
+def band_text(band)
+```
+
+Spell out a threshold region, or say that there is none.
+
+<a id="toric_code.experiments.threshold_estimation.band_patch"></a>
+
+#### band\_patch
+
+```python
+def band_patch()
+```
+
+The legend handle for the shaded region.
 
 <a id="toric_code.experiments.threshold_estimation.plot_threshold"></a>
 
@@ -756,14 +1173,7 @@ def plot_threshold(records,
                    save_to=None)
 ```
 
-Plot one curve per geometry, with the threshold region shaded on the
-physical error rate axis.
-
-The curves are the ones of the physical error rate vs logical error rate
-experiment, drawn the same way and shaded with the same likelihood-ratio
-interval.  On top of them, every pairwise crossing is marked with a faint
-vertical line, and the span from the lowest to the highest is shaded: that
-span is the estimated threshold, and the dashed lines are its ends.
+Plot one curve per geometry, with the threshold region shaded.
 
 Parameters
 ----------
@@ -771,22 +1181,19 @@ records : list of dict
     The collected points, as calculate_logical_error_rates returns them.
 
 uncertainty : bool, optional
-    Shade the uncertainty band around every curve.  Defaults to
-    DEFAULT_UNCERTAINTY.
+    Shade the uncertainty band around every curve.
 
 xscale : {'linear', 'log'}, optional
-    Scale of the physical error rate axis.  Linear by default: the sweep
-    is a narrow window around the crossing, and a linear axis labels it
-    evenly, which a logarithmic one does not inside a single decade.
+    Scale of the physical error rate axis.
 
 yscale : {'log', 'linear'}, optional
     Scale of the logical error rate axis.
 
 figsize : tuple of float, optional
-    Width and height of the figure in inches.  Defaults to FIGURE_SIZE.
+    Width and height of the figure in inches.
 
 dpi : int, optional
-    Resolution in dots per inch.  Defaults to RESOLUTION.
+    Resolution in dots per inch.
 
 save_to : str or pathlib.Path, optional
     Where to write the figure.
@@ -813,7 +1220,6 @@ Spell out the estimate, and how many pairs of codes it rests on.
 ```python
 def run(probabilities=PROBABILITIES,
         geometries=GEOMETRIES,
-        q=Q,
         max_shots=MAX_SHOTS,
         max_errors=MAX_ERRORS,
         batch=BATCH,
@@ -829,32 +1235,14 @@ def run(probabilities=PROBABILITIES,
 
 Estimate the threshold of a family of codes from where their curves cross.
 
-The threshold belongs to the family, not to any one code: it is the
-physical error rate below which a larger distance lowers the logical error
-rate and above which it no longer does.  Sweeping p for geometries of
-several distances makes that visible as a crossing, and the geometries
-given here are the family the estimate is made from.
-
-The sweep is the one of the physical error rate vs logical error rate
-experiment, so its sampling parameters mean the same thing here.  Choose
-the probabilities to sit around the crossing: a sweep that stops short of
-it on either side has no crossing to report.
-
 Parameters
 ----------
 probabilities : float or array of float, optional
-    Values of p to sweep, each handed to memory_circuit as its data error
-    probability.
+    Physical error rates to sweep.
 
 geometries : list of tuple, optional
-    The lattices the estimate is made from, as (alpha, delta, beta)
-    triples or ToricCode objects.  At least two distances are needed; two
-    codes of the same distance never cross in the sense meant here.
-
-q : float, optional
-    Stabilizer measurement error probability, shared by every point.  The
-    threshold is a property of the noise model too, so a noisy sweep
-    answers a different question from a noiseless one.
+    The lattices to compare, which must have at least two different
+    distances.
 
 max_shots : int, optional
     Most shots to sample at any one point.
@@ -901,12 +1289,7 @@ save_to : str or pathlib.Path, optional
 def calculate_optimum_percentages(max_physical_qubits)
 ```
 
-What share of the geometries reach the largest distance, for every code size.
-
-The best distance is almost never reached by a single choice of
-(alpha, delta, beta): several geometries, and several twists of each, tie
-for it.  This measures how many do, as a percentage of all the choices
-that size allows, which is one twist for every divisor pair of n / 2.
+Calculate the share of geometries that reach the largest distance, for every code size.
 
 Parameters
 ----------
@@ -919,12 +1302,10 @@ sizes : list of int
     The even numbers of physical qubits, from 2 upwards.
 
 percentages : list of float
-    The share of all (alpha, delta, beta) on that size which reach the
-    largest distance, from 0 to 100.
+    The percentage of all (alpha, delta, beta) reaching the largest distance.
 
 distances : list of int
-    That largest distance, kept so the sizes reaching the square root
-    exactly can be picked out.
+    The largest distance on each size.
 
 <a id="toric_code.experiments.max_distance_geometry_share.plot_optimum_percentages"></a>
 
@@ -939,12 +1320,7 @@ def plot_optimum_percentages(sizes,
                              save_to=None)
 ```
 
-Plot the share of geometries tying for the best distance, against the code size.
-
-The share falls away steadily: the bigger the code, the more choices there
-are and the rarer the best one is among them.  The vertical axis is
-logarithmic, since the share spans three orders of magnitude.  The sizes
-whose best distance is exactly the square root of n are marked separately.
+Plot the share of geometries reaching the best distance against the code size.
 
 Parameters
 ----------
@@ -959,10 +1335,10 @@ distances : list of int
     The largest distance on each size.
 
 figsize : tuple of float, optional
-    Width and height of the figure in inches.  Defaults to FIGURE_SIZE.
+    Width and height of the figure in inches.
 
 dpi : int, optional
-    Resolution in dots per inch.  Defaults to RESOLUTION.
+    Resolution in dots per inch.
 
 save_to : str or pathlib.Path, optional
     Where to write the figure.
@@ -988,8 +1364,7 @@ Measure the share of geometries reaching the best distance, and plot it.
 Parameters
 ----------
 max_physical_qubits : int, optional
-    Largest number of physical qubits to look at.  Defaults to
-    MAX_PHYSICAL_QUBITS.
+    Largest number of physical qubits to look at.
 
 figsize : tuple of float, optional
     Width and height of the figure in inches.
@@ -1014,14 +1389,10 @@ def calculate_distances(geometries, betas)
 
 Calculate the shortest cycle length for each geometry and twist.
 
-    Parameters
+Parameters
 ----------
 geometries : list of tuple
-    List of lattice geometries, where each tuple contains:
-        alpha : int
-            Horizontal lattice dimension.
-        delta : int
-            Vertical lattice dimension.
+    The (alpha, delta) lattice geometries.
 
 betas : list of int
     Twist parameters for which the distances are calculated.
@@ -1029,9 +1400,7 @@ betas : list of int
 Returns
 -------
 list of list of int
-    Distance values for each geometry.
-    Each inner list contains the distances corresponding
-    to the twist parameters in betas.
+    One list per geometry, holding its distance at each twist in betas.
 
 <a id="toric_code.experiments.distance_vs_twist.plot_distances"></a>
 
@@ -1051,11 +1420,7 @@ Plot the shortest cycle length for different lattice geometries.
 Parameters
 ----------
 geometries : list of tuple
-    List of lattice geometries, where each tuple contains:
-        alpha : int
-            Horizontal lattice dimension.
-        delta : int
-            Vertical lattice dimension.
+    The (alpha, delta) lattice geometries.
 
 betas : list of int
     Twist parameters used in the calculation.
@@ -1064,10 +1429,10 @@ distances : list of list of int
     Calculated distances for each geometry and twist parameter.
 
 figsize : tuple of float, optional
-    Width and height of the figure in inches.  Defaults to FIGURE_SIZE.
+    Width and height of the figure in inches.
 
 dpi : int, optional
-    Resolution in dots per inch.  Defaults to RESOLUTION.
+    Resolution in dots per inch.
 
 save_to : str or pathlib.Path, optional
     Where to write the figure.
@@ -1075,8 +1440,7 @@ save_to : str or pathlib.Path, optional
 Returns
 -------
 None
-    Displays a plot comparing the distances for the different
-    lattice geometries.
+    Displays the plot, and saves it if save_to was given.
 
 <a id="toric_code.experiments.distance_vs_twist.run"></a>
 
@@ -1095,22 +1459,19 @@ Calculate the distances and plot them.
 Parameters
 ----------
 geometries : list of tuple, optional
-    Lattice geometries (alpha, delta) to compare.  Defaults to GEOMETRIES.
+    Lattice geometries (alpha, delta) to compare.
 
 betas : list of int, optional
-    Twist parameters to sweep.  Defaults to BETAS.
+    Twist parameters to sweep.
 
 figsize : tuple of float, optional
     Width and height of the figure in inches.
 
 dpi : int, optional
-    Resolution in dots per inch.  Defaults to RESOLUTION.
+    Resolution in dots per inch.
 
 save_to : str or pathlib.Path, optional
-    Where to write the figure, for inspecting it outside the notebook. 
-    A notebook caps how far an inline image can be enlarged, so save 
-    it and open it outside the browser to see the individual cells 
-    at full resolution.
+    Where to write the figure.
 
 <a id="toric_code.experiments.exhaustive_distance_list"></a>
 
@@ -1126,13 +1487,10 @@ def calculate_distances(physical_qubits)
 
 Calculate the distance of every code built on a fixed number of qubits.
 
-A code on n physical qubits has n = 2 * alpha * delta, so the geometries
-are the divisor pairs of n / 2, and each of them admits delta twists.
-
 Parameters
 ----------
 physical_qubits : int
-    Number of physical qubits n.  Must be even.
+    Number of physical qubits n, which must be even.
 
 Returns
 -------
@@ -1140,10 +1498,7 @@ lattices : list of tuple
     The (alpha, delta) geometries, one per row of the grid.
 
 grid : numpy.ndarray
-    Distances, of shape (number of geometries, largest delta).  Entry
-    [row, beta] is the distance of the geometry in that row with twist
-    beta.  Entries beyond a geometry's own delta are NaN, since the twist
-    is only defined modulo delta.
+    Distances indexed by [row, beta], NaN where beta is not below delta.
 
 <a id="toric_code.experiments.exhaustive_distance_list.plot_distances"></a>
 
@@ -1177,10 +1532,10 @@ physical_qubits : int
     Number of physical qubits n, used for the title.
 
 figsize : tuple of float, optional
-    Width and height of the figure in inches.  Defaults to FIGURE_SIZE.
+    Width and height of the figure in inches.
 
 dpi : int, optional
-    Resolution in dots per inch.  Defaults to RESOLUTION.
+    Resolution in dots per inch.
 
 save_to : str or pathlib.Path, optional
     Where to write the figure.
@@ -1206,112 +1561,16 @@ Calculate the distances, plot them, and report the best parameters.
 Parameters
 ----------
 physical_qubits : int, optional
-    Number of physical qubits n.  Defaults to PHYSICAL_QUBITS.
+    Number of physical qubits n.
 
 figsize : tuple of float, optional
     Width and height of the figure in inches.
 
 dpi : int, optional
-    Resolution in dots per inch.  Defaults to RESOLUTION.
+    Resolution in dots per inch.
 
 save_to : str or pathlib.Path, optional
-    Where to write the figure, for inspecting it outside the notebook. 
-    A notebook caps how far an inline image can be enlarged, so save 
-    it and open it outside the browser to see the individual cells 
-    at full resolution.
-
-<a id="toric_code.experiments.noisy_vs_perfect_checks"></a>
-
-# toric\_code.experiments.noisy\_vs\_perfect\_checks
-
-<a id="toric_code.experiments.noisy_vs_perfect_checks.enumerate_codes"></a>
-
-#### enumerate\_codes
-
-```python
-def enumerate_codes(qubit_budget=QUBIT_BUDGET, distances=DISTANCES)
-```
-
-Every lattice on a fixed number of qubits, keeping only the given
-distances.
-
-<a id="toric_code.experiments.noisy_vs_perfect_checks.calculate_measurement_noise"></a>
-
-#### calculate\_measurement\_noise
-
-```python
-def calculate_measurement_noise(qubit_budget=QUBIT_BUDGET,
-                                distances=DISTANCES,
-                                probabilities=PROBABILITIES,
-                                max_shots=MAX_SHOTS,
-                                max_errors=MAX_ERRORS,
-                                workers=WORKERS,
-                                progress=False,
-                                codes=None)
-```
-
-Store every lattice for d rounds, once with perfect checks and once with
-q = p.
-
-Pass codes, as ToricCode objects or (alpha, delta, beta) triples, to run
-a chosen handful of lattices instead of the enumeration; the budget and
-the distance filter then say nothing.
-
-<a id="toric_code.experiments.noisy_vs_perfect_checks.threshold_band"></a>
-
-#### threshold\_band
-
-```python
-def threshold_band(stats, checks)
-```
-
-First and last crossing between the two distances, over all lattices.
-
-One lattice against another gives one threshold; a family of them gives a
-spread, because two lattices of the same distance do not fail alike.  A
-crossing is where the gap log(large) - log(small) turns from negative to
-positive: the larger distance has stopped paying.  Returns None if
-nothing crosses.
-
-<a id="toric_code.experiments.noisy_vs_perfect_checks.plot_measurement_noise"></a>
-
-#### plot\_measurement\_noise
-
-```python
-def plot_measurement_noise(stats,
-                           uncertainty=False,
-                           figsize=FIGURE_SIZE,
-                           dpi=RESOLUTION,
-                           save_to=None)
-```
-
-Draw both check models on shared axes, one line per lattice, coloured by
-distance.
-
-<a id="toric_code.experiments.noisy_vs_perfect_checks.run"></a>
-
-#### run
-
-```python
-def run(qubit_budget=QUBIT_BUDGET,
-        distances=DISTANCES,
-        probabilities=PROBABILITIES,
-        max_shots=MAX_SHOTS,
-        max_errors=MAX_ERRORS,
-        workers=WORKERS,
-        progress=False,
-        uncertainty=True,
-        figsize=FIGURE_SIZE,
-        dpi=RESOLUTION,
-        save_to=None,
-        codes=None)
-```
-
-Sweep the error rate for both check models and plot the result.
-
-codes names the lattices to run, as ToricCode objects or
-(alpha, delta, beta) triples; left out, every lattice on the qubit budget
-with one of the wanted distances is run.
+    Where to write the figure.
 
 <a id="toric_code.core"></a>
 
@@ -1327,17 +1586,17 @@ class ToricCode()
 
 Kitaev toric code on a (possibly twisted) periodic square lattice.
 
-The lattice is alpha columns by delta rows of vertices, glued like this:
-  top <-> bottom: straight,  (x, y) ~ (x, y + delta)
-  right -> left:  shifted,   (x, y) ~ (x + alpha, y + beta)
-                  walking off the right edge brings you back on the left, beta rows lower.
-beta = 0 is the ordinary alpha x delta torus. ToricCode(L) is the usual L x L one.
+Lattice, alpha columns by delta rows of vertices:
+  top <-> bottom: (x, y) ~ (x, y + delta)
+  right -> left:  (x, y) ~ (x + alpha, y + beta), so you come back beta rows lower
 
-Qubits live on edges. Vertex (i, j) has index i * delta + j and owns two edges:
-  h(i, j): horizontal, (i, j) -> (i+1, j)   qubits 0, ..., N-1
-  v(i, j): vertical,   (i, j) -> (i, j+1)   qubits N, ..., 2N-1      (N = alpha * delta)
-Star k and plaquette k both belong to vertex k:
-  the star is the 4 edges touching it, the plaquette has it as its bottom-left corner.
+Qubits, on the edges, with N = alpha * delta:
+  h(i, j): (i, j) -> (i+1, j)   qubits 0, ..., N-1
+  v(i, j): (i, j) -> (i, j+1)   qubits N, ..., 2N-1
+
+Checks, both numbered by vertex k = i * delta + j:
+  star k:      the 4 edges touching the vertex
+  plaquette k: the 4 edges of the square with the vertex at its bottom left
 
 <a id="toric_code.core.ToricCode.vertex"></a>
 
@@ -1417,13 +1676,7 @@ Print the lattice with each qubit number on its edge.
 def shortest_loop(alpha, delta, beta)
 ```
 
-Length of the shortest loop around the torus = code distance.
-
-A loop around the torus has displacement m*(alpha, beta) + k*(0, delta), not both zero.
-On a square grid a displacement (x, y) takes at least |x| + |y| edges, and a staircase achieves it.
-
-Takes the parameters rather than a ToricCode, so it also answers for the
-degenerate geometries that ToricCode refuses to build (distance 1).
+Code distance: the length of the shortest loop m*(alpha, beta) + k*(0, delta).
 
 <a id="toric_code.core.geometries"></a>
 
@@ -1433,10 +1686,7 @@ degenerate geometries that ToricCode refuses to build (distance 1).
 def geometries(n)
 ```
 
-The (alpha, delta) pairs of a code on n physical qubits.
-
-Every vertex owns two edges, so n = 2 * alpha * delta and the geometries
-are the divisor pairs of n / 2.
+The (alpha, delta) pairs with n = 2 * alpha * delta physical qubits.
 
 <a id="toric_code.core.max_twist_distance"></a>
 
@@ -1458,9 +1708,6 @@ def best_twists(alpha, delta)
 
 The twists that reach max_twist_distance(alpha, delta).
 
-Mirror twists always come in pairs: beta and delta - beta give the same
-distance, so this list is symmetric about delta / 2.
-
 <a id="toric_code.core.max_distance"></a>
 
 #### max\_distance
@@ -1479,11 +1726,7 @@ Largest distance reachable with n physical qubits.
 def best_parameters(n)
 ```
 
-The (alpha, delta, beta) triples that reach max_distance(n).
-
-Beware that the maximum is often reached only by degenerate geometries:
-alpha = 1 is a single column of vertices, which is no longer a 2D code.
-Filter the result, or the output of geometries, if that matters.
+The (alpha, delta, beta) triples that reach max_distance(n), degenerate alpha = 1 included.
 
 <a id="toric_code.core.binary_matrix"></a>
 
@@ -1493,14 +1736,10 @@ Filter the result, or the output of geometries, if that matters.
 def binary_matrix(supports, n)
 ```
 
-Convert operator supports into a binary check matrix matrix.
+Convert operator supports into a binary matrix, one row per operator and one column per edge.
 
-Each row represents one operator and each column represents one edge.
-An edge appearing twice in a support cancels modulo 2.
-
-### Example 
-The support of an operator is the set of qubits it acts on non-trivially. 
-Consider Z_0IIIZ_4Z_5I has support {0, 4, 5}
+### Example
+Z_0 Z_4 Z_5 has support {0, 4, 5}.
 
 <a id="toric_code.core.rank_f2"></a>
 
@@ -1560,8 +1799,7 @@ edges : list of int
 Returns
 -------
 stim.PauliString
-    Pauli string of length n, with the specified operator acting
-    on the selected edges and identity operators elsewhere.
+    Pauli string of length n acting only on the selected edges.
 
 <a id="toric_code.stim_interface.memory_circuit"></a>
 
@@ -1597,8 +1835,7 @@ stim.Circuit
 def toric_ground_circuit(code, initial_state)
 ```
 
-Prepare a toric-code logical ground state using stabilizer measurements
-and measurement-based feedback.
+Prepare a toric-code ground state using stabilizer measurements and feedback.
 
 Parameters
 ----------

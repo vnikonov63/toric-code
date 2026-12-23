@@ -3,10 +3,13 @@ import math
 import numpy as np
 import pytest
 
-from toric_code import shortest_loop, geometries, max_distance, best_parameters
+from toric_code import (ToricCode, shortest_loop, geometries, max_distance,
+                        best_parameters)
 from toric_code.experiments import exhaustive_distance_list
+from toric_code.experiments import exhaustive_logical_error_rate
 from toric_code.experiments import max_distance_per_geometry
 from toric_code.experiments import max_distance_geometry_share
+from toric_code.experiments import noisy_vs_clean_checks_per_code
 from toric_code.experiments import threshold_estimation
 
 
@@ -94,17 +97,13 @@ def test_optimum_percentages_match_the_search():
 # ============================================================
 
 def curve(alpha, delta, beta, d, rates, shots=10_000):
-    """Records of one geometry, as calculate_logical_error_rates returns them.
-
-    The rates are given against the error rates they were measured at, so a
-    curve can be written down by hand and crossed with another one.
-    """
+    """Records of one geometry, built from a dict of error rates."""
 
     return [
         {
             'alpha': alpha, 'delta': delta, 'beta': beta,
             'n': 2 * alpha * delta, 'k': 2, 'd': d,
-            'p': p, 'q': 0.0,
+            'p': p,
             'rate': rate,
             'errors': int(round(rate * shots)), 'shots': shots,
             'max_shots': shots, 'max_errors': shots,
@@ -153,6 +152,19 @@ def test_two_codes_of_the_same_distance_do_not_cross():
     assert threshold_estimation.threshold_band(one + other) is None
 
 
+def test_curves_that_saturate_together_do_not_cross_twice():
+    """Check that only the first crossing counts, not the noise beyond it."""
+
+    # The pair crosses near 10%, then touches again far above the threshold.
+    small = curve(3, 3, 0, 3, {0.08: 0.20, 0.12: 0.30, 0.14: 0.71, 0.16: 0.72})
+    large = curve(5, 5, 0, 5, {0.08: 0.15, 0.12: 0.40, 0.14: 0.70, 0.16: 0.73})
+
+    crossings = threshold_estimation.pairwise_crossings(small + large)
+
+    assert len(crossings) == 1
+    assert 0.08 < crossings[0]['p'] < 0.12
+
+
 def test_the_band_spans_the_extreme_crossings():
     """Check that the band ends at the lowest and the highest pairwise crossing."""
 
@@ -179,3 +191,139 @@ def test_a_sweep_below_the_threshold_reports_no_band():
 
     assert threshold_estimation.pairwise_crossings(small + large) == []
     assert threshold_estimation.threshold_band(small + large) is None
+
+
+# ============================================================
+# Tests for the noisy against clean checks on one code
+# ============================================================
+
+@pytest.fixture(scope="module")
+def one_code_sweep():
+    """The smallest sweep the experiment can do, sampled once for every test."""
+
+    return noisy_vs_clean_checks_per_code.calculate_failure_by_round(
+        (3, 3, 0), p=0.05, max_shots=200, max_errors=200, batch=200)
+
+
+def test_the_sweep_stops_at_the_code_distance(one_code_sweep):
+    """Check that each model is sampled once per round, up to d rounds."""
+
+    code, curves = one_code_sweep
+
+    assert set(curves) == {'perfect', 'noisy'}
+
+    for points in curves.values():
+        assert [point['rounds'] for point in points] == list(range(1, code.d + 1))
+
+
+def test_the_checks_are_as_noisy_as_the_data(one_code_sweep):
+    """Check that only q separates the two models, and that it tracks p."""
+
+    _, curves = one_code_sweep
+
+    assert {point['q'] for point in curves['perfect']} == {0.0}
+    assert {point['q'] for point in curves['noisy']} == {0.05}
+
+
+def test_the_reported_failure_is_the_one_after_d_rounds(one_code_sweep):
+    """Check that the headline quotes the last round, not an intermediate one."""
+
+    code, curves = one_code_sweep
+    line = noisy_vs_clean_checks_per_code.failure_line(code, curves)
+
+    assert f"d = {code.d}" in line
+
+    for checks, points in curves.items():
+        assert f"{points[-1]['rate'] * 100:.3g}% with {checks} checks" in line
+
+
+def test_an_unknown_scale_is_refused(one_code_sweep):
+    """Check that a misspelled scale fails loudly instead of drawing something odd."""
+
+    code, curves = one_code_sweep
+
+    with pytest.raises(ValueError):
+        noisy_vs_clean_checks_per_code.plot_failure_by_round(
+            code, 0.05, curves, yscale="logarithmic")
+
+
+# ============================================================
+# Tests for the exhaustive logical error rate
+# ============================================================
+
+@pytest.fixture(scope="module")
+def small_grid():
+    """Every code on 24 qubits, sampled once for every test."""
+
+    return exhaustive_logical_error_rate.calculate_error_rates(
+        24, p=0.05, q="p", rounds=2, max_shots=200, max_errors=200, batch=200)
+
+
+def test_the_grid_covers_every_geometry_and_twist(small_grid):
+    """Check that the grid has a row per geometry and a column per twist."""
+
+    lattices, grid, cells = small_grid
+
+    assert grid.shape == (len(lattices), max(delta for _, delta in lattices))
+
+    for cell in cells:
+        assert grid[cell['row'], cell['beta']] == cell['rate']
+
+
+def test_undefined_and_degenerate_cells_stay_empty(small_grid):
+    """Check that twists past delta, and those giving distance 1, are NaN."""
+
+    lattices, grid, _ = small_grid
+
+    for row, (alpha, delta) in enumerate(lattices):
+        for beta in range(grid.shape[1]):
+            defined = beta < delta and shortest_loop(alpha, delta, beta) >= 2
+
+            assert np.isnan(grid[row, beta]) != defined
+
+
+def test_the_circuit_is_the_same_in_every_cell(small_grid):
+    """Check that only the lattice varies, never the circuit the cells share."""
+
+    _, _, cells = small_grid
+
+    assert {cell['q'] for cell in cells} == {0.05}
+    assert {cell['rounds'] for cell in cells} == {2}
+
+
+def test_a_misspelled_circuit_is_refused():
+    """Check that a bad q or round count fails before anything is sampled."""
+
+    for rounds in (0, -1, "distance"):
+        with pytest.raises(ValueError):
+            exhaustive_logical_error_rate.calculate_error_rates(24, rounds=rounds)
+
+    with pytest.raises(ValueError):
+        exhaustive_logical_error_rate.calculate_error_rates(24, q="data")
+
+
+def test_d_rounds_gives_each_code_its_own_distance():
+    """Check that rounds="d" is resolved per lattice, not once for the grid."""
+
+    _, _, cells = exhaustive_logical_error_rate.calculate_error_rates(
+        24, p=0.05, q="p", rounds="d", max_shots=200, max_errors=200,
+        batch=200)
+
+    assert len({cell['d'] for cell in cells}) > 1    # the grid is not uniform
+
+    for cell in cells:
+        assert cell['rounds'] == cell['d']
+
+
+def test_the_winner_is_the_lowest_rate():
+    """Check that the best cell is simply the one that failed least."""
+
+    def cell(rate):
+        return {'alpha': 1, 'delta': 2, 'beta': 0, 'row': 0, 'd': 2,
+                'rate': rate, 'errors': 1, 'shots': 10_000}
+
+    lowest = cell(0.01)
+
+    assert exhaustive_logical_error_rate.best_cell(
+        [cell(0.5), cell(0.02), lowest]) is lowest
+    assert exhaustive_logical_error_rate.best_cell([]) is None

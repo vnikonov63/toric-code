@@ -1,9 +1,4 @@
-"""Experiments on the toric code.
-
-Each module here is one self-contained experiment: it owns its parameters,
-computes its data, and draws its figure.  Nothing is executed on import, so an
-experiment is run by calling its ``run()``. Every experiment produces a figure 
-of its own, using `matplotlib` internally. 
+"""Experiments on the toric code, each run by calling its ``run()``.
 
 ### Example
 ``
@@ -17,9 +12,10 @@ of its own, using `matplotlib` internally.
     - distance_vs_twist
     - error_strings
     - exhaustive_distance_list
+    - exhaustive_logical_error_rate
     - logical_error_rate
     - max_distance_geometry_share
     - max_distance_per_geometry
-    - noisy_vs_perfect_checks
+    - noisy_vs_clean_checks_per_code
     - threshold_estimation
 """
