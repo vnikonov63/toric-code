@@ -216,6 +216,20 @@ def test_the_sweep_stops_at_the_code_distance(one_code_sweep):
         assert [point['rounds'] for point in points] == list(range(1, code.d + 1))
 
 
+def test_the_number_of_rounds_can_be_chosen():
+    """Check that a fixed number of rounds replaces the distance everywhere."""
+
+    code, curves = noisy_vs_clean_checks_per_code.calculate_failure_by_round(
+        (3, 3, 0), p=0.05, max_shots=200, max_errors=200, batch=200,
+        syndrome_extraction_rounds=4)
+
+    for points in curves.values():
+        assert [point['rounds'] for point in points] == [1, 2, 3, 4]
+
+    assert "after 4 rounds" in noisy_vs_clean_checks_per_code.failure_line(
+        code, curves)
+
+
 def test_the_checks_are_as_noisy_as_the_data(one_code_sweep):
     """Check that only q separates the two models, and that it tracks p."""
 

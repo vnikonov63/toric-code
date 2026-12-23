@@ -25,7 +25,7 @@
   * [calculate\_error\_strings](#toric_code.experiments.error_strings.calculate_error_strings)
   * [run](#toric_code.experiments.error_strings.run)
 * [toric\_code.experiments.noisy\_vs\_clean\_checks\_per\_code](#toric_code.experiments.noisy_vs_clean_checks_per_code)
-  * [ERROR\_RATE](#toric_code.experiments.noisy_vs_clean_checks_per_code.ERROR_RATE)
+  * [SYNDROME\_EXTRACTION\_ROUNDS](#toric_code.experiments.noisy_vs_clean_checks_per_code.SYNDROME_EXTRACTION_ROUNDS)
   * [calculate\_failure\_by\_round](#toric_code.experiments.noisy_vs_clean_checks_per_code.calculate_failure_by_round)
   * [check\_label](#toric_code.experiments.noisy_vs_clean_checks_per_code.check_label)
   * [failure\_line](#toric_code.experiments.noisy_vs_clean_checks_per_code.failure_line)
@@ -522,29 +522,29 @@ Apply an open and a closed X string and report what each one did.
 
 # toric\_code.experiments.noisy\_vs\_clean\_checks\_per\_code
 
-<a id="toric_code.experiments.noisy_vs_clean_checks_per_code.ERROR_RATE"></a>
+<a id="toric_code.experiments.noisy_vs_clean_checks_per_code.SYNDROME_EXTRACTION_ROUNDS"></a>
 
-#### ERROR\_RATE
+#### SYNDROME\_EXTRACTION\_ROUNDS
 
-p, and the checks' q with it
+an int, or "d" for the distance
 
 <a id="toric_code.experiments.noisy_vs_clean_checks_per_code.calculate_failure_by_round"></a>
 
 #### calculate\_failure\_by\_round
 
 ```python
-def calculate_failure_by_round(geometry=GEOMETRY,
-                               p=ERROR_RATE,
-                               max_shots=MAX_SHOTS,
-                               max_errors=MAX_ERRORS,
-                               batch=BATCH,
-                               seed=SEED,
-                               progress=False)
+def calculate_failure_by_round(
+        geometry=GEOMETRY,
+        p=ERROR_RATE,
+        max_shots=MAX_SHOTS,
+        max_errors=MAX_ERRORS,
+        batch=BATCH,
+        seed=SEED,
+        progress=False,
+        syndrome_extraction_rounds=SYNDROME_EXTRACTION_ROUNDS)
 ```
 
-Sample one code for 1 to d rounds, once with perfect checks and once with
-q = p.
-
+Sample one code for a growing number of rounds, with perfect and with noisy checks.
 
 Parameters
 ----------
@@ -569,6 +569,9 @@ seed : int, optional
 
 progress : bool, optional
     Print each point as it finishes.
+
+syndrome_extraction_rounds : int or "d", optional
+    Largest number of rounds to sample, or "d" to use the code's distance.
 
 Returns
 -------
@@ -599,7 +602,7 @@ State the whole-experiment failure the task asks to report.
 Returns
 -------
 str
-    The failure of each model after d rounds, and the factor between them.
+    The failure of each model after the last round, and the factor between them.
 
 <a id="toric_code.experiments.noisy_vs_clean_checks_per_code.parameter_line"></a>
 
@@ -675,7 +678,8 @@ def run(geometry=GEOMETRY,
         yscale="linear",
         figsize=FIGURE_SIZE,
         dpi=RESOLUTION,
-        save_to=None)
+        save_to=None,
+        syndrome_extraction_rounds=SYNDROME_EXTRACTION_ROUNDS)
 ```
 
 Plot how one code fails over more rounds, with perfect and with noisy checks.
@@ -718,6 +722,9 @@ dpi : int, optional
 
 save_to : str or pathlib.Path, optional
     Where to write the figure.
+
+syndrome_extraction_rounds : int or "d", optional
+    Largest number of rounds to sample, or "d" to use the code's distance.
 
 <a id="toric_code.experiments.max_distance_per_geometry"></a>
 

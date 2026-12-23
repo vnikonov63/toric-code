@@ -1,16 +1,18 @@
 import matplotlib.pyplot as plt
-from matplotlib.ticker import FuncFormatter, MultipleLocator
+from matplotlib.ticker import FuncFormatter, MaxNLocator
 
 from toric_code.core import ToricCode
 from toric_code.stim_interface import memory_circuit
 from toric_code.logical_error_rate import (logical_error_rate,
                                            logical_error_interval)
+from toric_code.experiments.logical_error_rate import round_count
 
 # ============================================================
 # I - Default parameters.
 # ============================================================
 GEOMETRY = (5, 5, 0)
-ERROR_RATE = 0.02                               # p, and the checks' q with it
+ERROR_RATE = 0.02
+SYNDROME_EXTRACTION_ROUNDS = "d"                # an int, or "d" for the distance
 MAX_SHOTS = 50_000
 MAX_ERRORS = 1_000
 BATCH = 5_000
@@ -35,10 +37,9 @@ RESOLUTION = 200
 # ============================================================
 def calculate_failure_by_round(geometry=GEOMETRY, p=ERROR_RATE,
                                max_shots=MAX_SHOTS, max_errors=MAX_ERRORS,
-                               batch=BATCH, seed=SEED, progress=False):
-    """Sample one code for 1 to d rounds, once with perfect checks and once with
-    q = p.
-
+                               batch=BATCH, seed=SEED, progress=False,
+                               syndrome_extraction_rounds=SYNDROME_EXTRACTION_ROUNDS):
+    """Sample one code for a growing number of rounds, with perfect and with noisy checks.
 
     Parameters
     ----------
@@ -64,6 +65,9 @@ def calculate_failure_by_round(geometry=GEOMETRY, p=ERROR_RATE,
     progress : bool, optional
         Print each point as it finishes.
 
+    syndrome_extraction_rounds : int or "d", optional
+        Largest number of rounds to sample, or "d" to use the code's distance.
+
     Returns
     -------
     tuple
@@ -72,13 +76,14 @@ def calculate_failure_by_round(geometry=GEOMETRY, p=ERROR_RATE,
     """
 
     code = geometry if isinstance(geometry, ToricCode) else ToricCode(*geometry)
+    last_round = round_count(syndrome_extraction_rounds, code)
 
     curves = {}
 
     for checks, q in (('perfect', 0.0), ('noisy', float(p))):
         points = []
 
-        for rounds in range(1, code.d + 1):
+        for rounds in range(1, last_round + 1):
 
             rate, errors, shots = logical_error_rate(
                 memory_circuit(code, p, q, rounds),
@@ -125,7 +130,7 @@ def failure_line(code, curves):
     Returns
     -------
     str
-        The failure of each model after d rounds, and the factor between them.
+        The failure of each model after the last round, and the factor between them.
     """
 
     ends = {checks: points[-1]['rate'] for checks, points in curves.items()}
@@ -133,7 +138,10 @@ def failure_line(code, curves):
     parts = [f"{ends[checks] * 100:.3g}% with {checks} checks"
              for checks in curves]
 
-    summary = (f"failure after $d = {code.d}$ rounds: " + ", ".join(parts))
+    last_round = curves['perfect'][-1]['rounds']
+    length = f"$d = {code.d}$" if last_round == code.d else f"{last_round}"
+
+    summary = f"failure after {length} rounds: " + ", ".join(parts)
 
     if ends.get('perfect'):
         factor = ends['noisy'] / ends['perfect']
@@ -148,7 +156,9 @@ def parameter_line(code, curves):
     budget = max(point['max_shots']
                  for points in curves.values() for point in points)
 
-    return (f"{code.n} qubits  ·  rounds 1 to {code.d}  ·  "
+    last_round = curves['perfect'][-1]['rounds']
+
+    return (f"{code.n} qubits  ·  rounds 1 to {last_round}  ·  "
             f"up to {budget:,} shots per point")
 
 
@@ -222,7 +232,7 @@ def plot_failure_by_round(code, p, curves, uncertainty=DEFAULT_UNCERTAINTY,
 
     ax.set_yscale(yscale)
     ax.set_xmargin(0.03)                        # keep the end markers off the spines
-    ax.xaxis.set_major_locator(MultipleLocator(1))
+    ax.xaxis.set_major_locator(MaxNLocator(integer=True))
     ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v * 100:.3g}%"))
 
     ax.set(
@@ -260,7 +270,8 @@ def plot_failure_by_round(code, p, curves, uncertainty=DEFAULT_UNCERTAINTY,
 def run(geometry=GEOMETRY, p=ERROR_RATE, max_shots=MAX_SHOTS,
         max_errors=MAX_ERRORS, batch=BATCH, seed=SEED, progress=False,
         uncertainty=DEFAULT_UNCERTAINTY, yscale="linear",
-        figsize=FIGURE_SIZE, dpi=RESOLUTION, save_to=None):
+        figsize=FIGURE_SIZE, dpi=RESOLUTION, save_to=None,
+        syndrome_extraction_rounds=SYNDROME_EXTRACTION_ROUNDS):
     """Plot how one code fails over more rounds, with perfect and with noisy checks.
 
     Parameters
@@ -301,11 +312,15 @@ def run(geometry=GEOMETRY, p=ERROR_RATE, max_shots=MAX_SHOTS,
 
     save_to : str or pathlib.Path, optional
         Where to write the figure.
+
+    syndrome_extraction_rounds : int or "d", optional
+        Largest number of rounds to sample, or "d" to use the code's distance.
     """
 
     code, curves = calculate_failure_by_round(
         geometry, p, max_shots=max_shots, max_errors=max_errors,
-        batch=batch, seed=seed, progress=progress)
+        batch=batch, seed=seed, progress=progress,
+        syndrome_extraction_rounds=syndrome_extraction_rounds)
 
     plot_failure_by_round(code, p, curves, uncertainty=uncertainty,
                           yscale=yscale, figsize=figsize, dpi=dpi,
