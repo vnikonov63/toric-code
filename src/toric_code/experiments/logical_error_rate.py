@@ -187,12 +187,8 @@ def plot_logical_error_rates(records, uncertainty=DEFAULT_UNCERTAINTY,
 
     fig, ax = plt.subplots(figsize=figsize, dpi=dpi, layout="constrained")
 
-    groups = {}
-
-    for record in records:
-        groups.setdefault(geometry_key(record), []).append(record)
-
-    colours = {key: f"C{index}" for index, key in enumerate(groups)}
+    groups = group_by_geometry(records)
+    colours = geometry_colours(groups)
 
     if order is not None:
         extreme = plot_extreme_geometry(ax, records, colours, order)
@@ -200,27 +196,7 @@ def plot_logical_error_rates(records, uncertainty=DEFAULT_UNCERTAINTY,
     else:
         drawn = records
 
-        for key, points in groups.items():
-
-            points = sorted(points, key=lambda record: record['p'])
-
-            ps = [record['p'] for record in points]
-            rates = [record['rate'] for record in points]
-
-            ax.plot(ps, rates, label=geometry_label(key), marker='o',
-                    markersize=4, linewidth=1.4, color=colours[key])
-
-            if uncertainty:
-                intervals = [logical_error_interval(record['errors'],
-                                                    record['shots'])
-                             for record in points]
-
-                ax.fill_between(
-                    ps,
-                    [low for low, _, _ in intervals],
-                    [high for _, _, high in intervals],
-                    color=colours[key], alpha=0.18, linewidth=0,
-                )
+        draw_geometry_curves(ax, groups, colours, uncertainty=uncertainty)
 
     ax.set_xscale(xscale)
     ax.set_yscale(yscale)
@@ -258,6 +234,79 @@ def plot_logical_error_rates(records, uncertainty=DEFAULT_UNCERTAINTY,
         fig.savefig(save_to, dpi=dpi, bbox_inches="tight")
 
     plt.show()
+
+
+def group_by_geometry(records):
+    """Gather the records of each geometry, keyed by geometry_key.
+
+    The geometries keep the order in which they first appear in the records,
+    so a figure drawn from the same sweep always colours them the same way.
+    """
+
+    groups = {}
+
+    for record in records:
+        groups.setdefault(geometry_key(record), []).append(record)
+
+    for key, points in groups.items():
+        groups[key] = sorted(points, key=lambda record: record['p'])
+
+    return groups
+
+
+def geometry_colours(groups):
+    """One colour per geometry, taken in turn from the default cycle."""
+
+    return {key: f"C{index}" for index, key in enumerate(groups)}
+
+
+def draw_geometry_curves(ax, groups, colours, uncertainty=DEFAULT_UNCERTAINTY):
+    """Draw one line per geometry on ax, shaded with its own uncertainty.
+
+    The band around a curve is the likelihood-ratio interval of that point's
+    own shots, so it is not the same width everywhere: a point that stopped
+    early on max_errors is better pinned down than one that saw few failures.
+
+    Parameters
+    ----------
+    ax : matplotlib.axes.Axes
+        The axes to draw on.  Its scales and labels are left alone.
+
+    groups : dict
+        The records of each geometry, as group_by_geometry returns them.
+
+    colours : dict
+        A colour per geometry key, as geometry_colours returns them.
+
+    uncertainty : bool, optional
+        Shade the uncertainty band around every curve.
+
+    Returns
+    -------
+    None
+    """
+
+    for key, points in groups.items():
+
+        points = sorted(points, key=lambda record: record['p'])
+
+        ps = [record['p'] for record in points]
+        rates = [record['rate'] for record in points]
+
+        ax.plot(ps, rates, label=geometry_label(key), marker='o',
+                markersize=4, linewidth=1.4, color=colours[key])
+
+        if uncertainty:
+            intervals = [logical_error_interval(record['errors'],
+                                                record['shots'])
+                         for record in points]
+
+            ax.fill_between(
+                ps,
+                [low for low, _, _ in intervals],
+                [high for _, _, high in intervals],
+                color=colours[key], alpha=0.18, linewidth=0,
+            )
 
 
 def geometry_key(record):
@@ -334,15 +383,20 @@ def percentage_axis(axis, scale, values):
         axis.set_minor_formatter(percent if narrow else NullFormatter())
 
 
-def figure_title(records):
-    """Name the experiment, and the measurement noise it was run with."""
+def noise_description(records):
+    """Name the measurement noise a sweep was run with."""
 
     qs = sorted({record['q'] for record in records})
 
-    noise = ("noiseless circuit" if qs == [0.0]
-             else rf"measurement noise $q = {100 * qs[0]:g}\%$")
+    return ("noiseless circuit" if qs == [0.0]
+            else rf"measurement noise $q = {100 * qs[0]:g}\%$")
 
-    return f"Physical Error Rate vs Logical Error Rate, {noise}"
+
+def figure_title(records):
+    """Name the experiment, and the measurement noise it was run with."""
+
+    return ("Physical Error Rate vs Logical Error Rate, "
+            f"{noise_description(records)}")
 
 
 def parameter_line(records, xscale, yscale, order=None):

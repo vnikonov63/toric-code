@@ -6,10 +6,14 @@
 * [toric\_code.experiments.logical\_error\_rate](#toric_code.experiments.logical_error_rate)
   * [calculate\_logical\_error\_rates](#toric_code.experiments.logical_error_rate.calculate_logical_error_rates)
   * [plot\_logical\_error\_rates](#toric_code.experiments.logical_error_rate.plot_logical_error_rates)
+  * [group\_by\_geometry](#toric_code.experiments.logical_error_rate.group_by_geometry)
+  * [geometry\_colours](#toric_code.experiments.logical_error_rate.geometry_colours)
+  * [draw\_geometry\_curves](#toric_code.experiments.logical_error_rate.draw_geometry_curves)
   * [geometry\_key](#toric_code.experiments.logical_error_rate.geometry_key)
   * [geometry\_label](#toric_code.experiments.logical_error_rate.geometry_label)
   * [plot\_extreme\_geometry](#toric_code.experiments.logical_error_rate.plot_extreme_geometry)
   * [percentage\_axis](#toric_code.experiments.logical_error_rate.percentage_axis)
+  * [noise\_description](#toric_code.experiments.logical_error_rate.noise_description)
   * [figure\_title](#toric_code.experiments.logical_error_rate.figure_title)
   * [parameter\_line](#toric_code.experiments.logical_error_rate.parameter_line)
   * [run](#toric_code.experiments.logical_error_rate.run)
@@ -21,6 +25,15 @@
   * [plot\_max\_distances](#toric_code.experiments.max_distance_per_geometry.plot_max_distances)
   * [run](#toric_code.experiments.max_distance_per_geometry.run)
 * [toric\_code.experiments](#toric_code.experiments)
+* [toric\_code.experiments.threshold\_estimation](#toric_code.experiments.threshold_estimation)
+  * [failure\_rate](#toric_code.experiments.threshold_estimation.failure_rate)
+  * [interpolate\_crossing](#toric_code.experiments.threshold_estimation.interpolate_crossing)
+  * [curve\_crossings](#toric_code.experiments.threshold_estimation.curve_crossings)
+  * [pairwise\_crossings](#toric_code.experiments.threshold_estimation.pairwise_crossings)
+  * [threshold\_band](#toric_code.experiments.threshold_estimation.threshold_band)
+  * [plot\_threshold](#toric_code.experiments.threshold_estimation.plot_threshold)
+  * [threshold\_line](#toric_code.experiments.threshold_estimation.threshold_line)
+  * [run](#toric_code.experiments.threshold_estimation.run)
 * [toric\_code.experiments.max\_distance\_geometry\_share](#toric_code.experiments.max_distance_geometry_share)
   * [calculate\_optimum\_percentages](#toric_code.experiments.max_distance_geometry_share.calculate_optimum_percentages)
   * [plot\_optimum\_percentages](#toric_code.experiments.max_distance_geometry_share.plot_optimum_percentages)
@@ -254,6 +267,61 @@ Returns
 None
     Displays the plot, and saves it if save_to was given.
 
+<a id="toric_code.experiments.logical_error_rate.group_by_geometry"></a>
+
+#### group\_by\_geometry
+
+```python
+def group_by_geometry(records)
+```
+
+Gather the records of each geometry, keyed by geometry_key.
+
+The geometries keep the order in which they first appear in the records,
+so a figure drawn from the same sweep always colours them the same way.
+
+<a id="toric_code.experiments.logical_error_rate.geometry_colours"></a>
+
+#### geometry\_colours
+
+```python
+def geometry_colours(groups)
+```
+
+One colour per geometry, taken in turn from the default cycle.
+
+<a id="toric_code.experiments.logical_error_rate.draw_geometry_curves"></a>
+
+#### draw\_geometry\_curves
+
+```python
+def draw_geometry_curves(ax, groups, colours, uncertainty=DEFAULT_UNCERTAINTY)
+```
+
+Draw one line per geometry on ax, shaded with its own uncertainty.
+
+The band around a curve is the likelihood-ratio interval of that point's
+own shots, so it is not the same width everywhere: a point that stopped
+early on max_errors is better pinned down than one that saw few failures.
+
+Parameters
+----------
+ax : matplotlib.axes.Axes
+    The axes to draw on.  Its scales and labels are left alone.
+
+groups : dict
+    The records of each geometry, as group_by_geometry returns them.
+
+colours : dict
+    A colour per geometry key, as geometry_colours returns them.
+
+uncertainty : bool, optional
+    Shade the uncertainty band around every curve.
+
+Returns
+-------
+None
+
 <a id="toric_code.experiments.logical_error_rate.geometry_key"></a>
 
 #### geometry\_key
@@ -304,6 +372,16 @@ Label an error rate axis in percent.
 A log axis spanning a couple of decades is labelled inside the decade as
 well, where matplotlib would otherwise write powers of ten; over a wider
 range those labels would overlap, so the decades carry it alone.
+
+<a id="toric_code.experiments.logical_error_rate.noise_description"></a>
+
+#### noise\_description
+
+```python
+def noise_description(records)
+```
+
+Name the measurement noise a sweep was run with.
 
 <a id="toric_code.experiments.logical_error_rate.figure_title"></a>
 
@@ -571,7 +649,245 @@ of its own, using `matplotlib` internally.
     - logical_error_rate
     - max_distance_geometry_share
     - max_distance_per_geometry
-    - measurement_noise
+    - noisy_vs_perfect_checks
+    - threshold_estimation
+
+<a id="toric_code.experiments.threshold_estimation"></a>
+
+# toric\_code.experiments.threshold\_estimation
+
+<a id="toric_code.experiments.threshold_estimation.failure_rate"></a>
+
+#### failure\_rate
+
+```python
+def failure_rate(record)
+```
+
+The logical error rate of a point, floored at one failure in its shots.
+
+A point that saw no failure at all sits on zero, which says only that the
+rate is below what its shots could resolve.  One failure in those shots is
+the closest honest stand-in, and keeps the point on a logarithmic axis.
+
+<a id="toric_code.experiments.threshold_estimation.interpolate_crossing"></a>
+
+#### interpolate\_crossing
+
+```python
+def interpolate_crossing(p0, gap0, p1, gap1)
+```
+
+Where between two sampled error rates the gap changes sign.
+
+The gap is a log ratio, so it is interpolated against log p where both
+ends are positive, and against p itself when the sweep starts at p = 0.
+
+<a id="toric_code.experiments.threshold_estimation.curve_crossings"></a>
+
+#### curve\_crossings
+
+```python
+def curve_crossings(small, large)
+```
+
+The error rates at which the smaller code overtakes the larger one.
+
+Both arguments map a physical error rate to a logical one.  The gap
+log(large) - log(small) is negative while distance is still paying for
+itself, and turns positive once the larger code fails more often than the
+smaller one; each upward sign change is one crossing.  A pair can cross
+more than once if the two curves are close and the sampling is noisy, so
+every crossing is kept rather than only the first.
+
+<a id="toric_code.experiments.threshold_estimation.pairwise_crossings"></a>
+
+#### pairwise\_crossings
+
+```python
+def pairwise_crossings(records)
+```
+
+Every crossing between two geometries of different distance.
+
+Each pair of codes is taken with the lower distance first, and contributes
+the physical error rates at which that lower-distance code starts to
+outperform the higher-distance one.  Pairs of equal distance are left out:
+neither of them is the one that distance is meant to beat.
+
+Parameters
+----------
+records : list of dict
+    The collected points, as calculate_logical_error_rates returns them.
+
+Returns
+-------
+list of dict
+    One entry per crossing, carrying the error rate p at which it happens
+    and the two geometry keys it belongs to, lowest p first.
+
+<a id="toric_code.experiments.threshold_estimation.threshold_band"></a>
+
+#### threshold\_band
+
+```python
+def threshold_band(records)
+```
+
+The lowest and highest pairwise crossing, as an interval in p.
+
+This is the estimate itself: below the lower end every pair of codes still
+rewards distance, above the upper end none of them does, and in between
+the family is changing its mind.  Returns None when nothing crosses in the
+sampled range, which usually means the sweep stopped short of the
+threshold on one side or the other.
+
+<a id="toric_code.experiments.threshold_estimation.plot_threshold"></a>
+
+#### plot\_threshold
+
+```python
+def plot_threshold(records,
+                   uncertainty=DEFAULT_UNCERTAINTY,
+                   xscale="linear",
+                   yscale="log",
+                   figsize=FIGURE_SIZE,
+                   dpi=RESOLUTION,
+                   save_to=None)
+```
+
+Plot one curve per geometry, with the threshold region shaded on the
+physical error rate axis.
+
+The curves are the ones of the physical error rate vs logical error rate
+experiment, drawn the same way and shaded with the same likelihood-ratio
+interval.  On top of them, every pairwise crossing is marked with a faint
+vertical line, and the span from the lowest to the highest is shaded: that
+span is the estimated threshold, and the dashed lines are its ends.
+
+Parameters
+----------
+records : list of dict
+    The collected points, as calculate_logical_error_rates returns them.
+
+uncertainty : bool, optional
+    Shade the uncertainty band around every curve.  Defaults to
+    DEFAULT_UNCERTAINTY.
+
+xscale : {'linear', 'log'}, optional
+    Scale of the physical error rate axis.  Linear by default: the sweep
+    is a narrow window around the crossing, and a linear axis labels it
+    evenly, which a logarithmic one does not inside a single decade.
+
+yscale : {'log', 'linear'}, optional
+    Scale of the logical error rate axis.
+
+figsize : tuple of float, optional
+    Width and height of the figure in inches.  Defaults to FIGURE_SIZE.
+
+dpi : int, optional
+    Resolution in dots per inch.  Defaults to RESOLUTION.
+
+save_to : str or pathlib.Path, optional
+    Where to write the figure.
+
+Returns
+-------
+None
+    Displays the plot, and saves it if save_to was given.
+
+<a id="toric_code.experiments.threshold_estimation.threshold_line"></a>
+
+#### threshold\_line
+
+```python
+def threshold_line(records, crossings, band)
+```
+
+Spell out the estimate, and how many pairs of codes it rests on.
+
+<a id="toric_code.experiments.threshold_estimation.run"></a>
+
+#### run
+
+```python
+def run(probabilities=PROBABILITIES,
+        geometries=GEOMETRIES,
+        q=Q,
+        max_shots=MAX_SHOTS,
+        max_errors=MAX_ERRORS,
+        batch=BATCH,
+        seed=SEED,
+        progress=False,
+        uncertainty=DEFAULT_UNCERTAINTY,
+        xscale="linear",
+        yscale="log",
+        figsize=FIGURE_SIZE,
+        dpi=RESOLUTION,
+        save_to=None)
+```
+
+Estimate the threshold of a family of codes from where their curves cross.
+
+The threshold belongs to the family, not to any one code: it is the
+physical error rate below which a larger distance lowers the logical error
+rate and above which it no longer does.  Sweeping p for geometries of
+several distances makes that visible as a crossing, and the geometries
+given here are the family the estimate is made from.
+
+The sweep is the one of the physical error rate vs logical error rate
+experiment, so its sampling parameters mean the same thing here.  Choose
+the probabilities to sit around the crossing: a sweep that stops short of
+it on either side has no crossing to report.
+
+Parameters
+----------
+probabilities : float or array of float, optional
+    Values of p to sweep, each handed to memory_circuit as its data error
+    probability.
+
+geometries : list of tuple, optional
+    The lattices the estimate is made from, as (alpha, delta, beta)
+    triples or ToricCode objects.  At least two distances are needed; two
+    codes of the same distance never cross in the sense meant here.
+
+q : float, optional
+    Stabilizer measurement error probability, shared by every point.  The
+    threshold is a property of the noise model too, so a noisy sweep
+    answers a different question from a noiseless one.
+
+max_shots : int, optional
+    Most shots to sample at any one point.
+
+max_errors : int, optional
+    Failures after which a point stops early.
+
+batch : int, optional
+    Shots sampled per batch.
+
+seed : int, optional
+    Random seed for reproducibility.
+
+progress : bool, optional
+    Print each point as it finishes.
+
+uncertainty : bool, optional
+    Shade the uncertainty band around every curve.
+
+xscale : {'linear', 'log'}, optional
+    Scale of the physical error rate axis.
+
+yscale : {'log', 'linear'}, optional
+    Scale of the logical error rate axis.
+
+figsize : tuple of float, optional
+    Width and height of the figure in inches.
+
+dpi : int, optional
+    Resolution in dots per inch.
+
+save_to : str or pathlib.Path, optional
+    Where to write the figure.
 
 <a id="toric_code.experiments.max_distance_geometry_share"></a>
 

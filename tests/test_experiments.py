@@ -7,6 +7,7 @@ from toric_code import shortest_loop, geometries, max_distance, best_parameters
 from toric_code.experiments import exhaustive_distance_list
 from toric_code.experiments import max_distance_per_geometry
 from toric_code.experiments import max_distance_geometry_share
+from toric_code.experiments import threshold_estimation
 
 
 # ============================================================
@@ -86,3 +87,95 @@ def test_optimum_percentages_match_the_search():
 
         if d * d == n:
             assert percentage == pytest.approx(100 * (d - 1) / available)
+
+
+# ============================================================
+# Tests for the threshold estimation
+# ============================================================
+
+def curve(alpha, delta, beta, d, rates, shots=10_000):
+    """Records of one geometry, as calculate_logical_error_rates returns them.
+
+    The rates are given against the error rates they were measured at, so a
+    curve can be written down by hand and crossed with another one.
+    """
+
+    return [
+        {
+            'alpha': alpha, 'delta': delta, 'beta': beta,
+            'n': 2 * alpha * delta, 'k': 2, 'd': d,
+            'p': p, 'q': 0.0,
+            'rate': rate,
+            'errors': int(round(rate * shots)), 'shots': shots,
+            'max_shots': shots, 'max_errors': shots,
+        }
+        for p, rate in sorted(rates.items())
+    ]
+
+
+def test_a_zero_rate_counts_as_one_failure():
+    """Check that a point with no failure is floored, not left on zero."""
+
+    seen, = curve(3, 3, 0, 3, {0.01: 0.0}, shots=5_000)
+    missed, = curve(3, 3, 0, 3, {0.01: 0.004}, shots=5_000)
+
+    assert threshold_estimation.failure_rate(seen) == 1 / 5_000
+    assert threshold_estimation.failure_rate(missed) == 0.004
+
+
+def test_the_crossing_sits_between_the_sampled_points():
+    """Check that the crossing is bracketed by the two points that straddle it."""
+
+    small = curve(3, 3, 0, 3, {0.08: 0.10, 0.10: 0.20, 0.12: 0.30})
+    large = curve(5, 5, 0, 5, {0.08: 0.05, 0.10: 0.19, 0.12: 0.35})
+
+    crossings = threshold_estimation.pairwise_crossings(small + large)
+
+    assert len(crossings) == 1
+
+    crossing, = crossings
+
+    assert 0.10 < crossing['p'] < 0.12
+    assert crossing['small'][-1] == 3
+    assert crossing['large'][-1] == 5
+
+    assert threshold_estimation.threshold_band(small + large) == (
+        crossing['p'], crossing['p'])
+
+
+def test_two_codes_of_the_same_distance_do_not_cross():
+    """Check that a pair of equal distance is left out, however its curves run."""
+
+    one = curve(3, 3, 0, 3, {0.08: 0.10, 0.10: 0.20, 0.12: 0.30})
+    other = curve(2, 9, 1, 3, {0.08: 0.05, 0.10: 0.19, 0.12: 0.35})
+
+    assert threshold_estimation.pairwise_crossings(one + other) == []
+    assert threshold_estimation.threshold_band(one + other) is None
+
+
+def test_the_band_spans_the_extreme_crossings():
+    """Check that the band ends at the lowest and the highest pairwise crossing."""
+
+    d3 = curve(3, 3, 0, 3, {0.08: 0.10, 0.10: 0.20, 0.12: 0.30, 0.14: 0.38})
+    d5 = curve(5, 5, 0, 5, {0.08: 0.05, 0.10: 0.19, 0.12: 0.35, 0.14: 0.44})
+    d7 = curve(7, 7, 0, 7, {0.08: 0.02, 0.10: 0.14, 0.12: 0.29, 0.14: 0.48})
+
+    records = d3 + d5 + d7
+
+    crossings = [crossing['p']
+                 for crossing in threshold_estimation.pairwise_crossings(records)]
+
+    assert len(crossings) == 3                  # one for each pair of distances
+    assert crossings == sorted(crossings)
+    assert threshold_estimation.threshold_band(records) == (crossings[0],
+                                                            crossings[-1])
+
+
+def test_a_sweep_below_the_threshold_reports_no_band():
+    """Check that curves which never cross give no estimate rather than a wrong one."""
+
+    small = curve(3, 3, 0, 3, {0.01: 0.010, 0.02: 0.030, 0.03: 0.060})
+    large = curve(5, 5, 0, 5, {0.01: 0.001, 0.02: 0.006, 0.03: 0.020})
+
+    assert threshold_estimation.pairwise_crossings(small + large) == []
+    assert threshold_estimation.threshold_band(small + large) is None

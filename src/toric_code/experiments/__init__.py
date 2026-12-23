@@ -20,5 +20,6 @@ of its own, using `matplotlib` internally.
     - logical_error_rate
     - max_distance_geometry_share
     - max_distance_per_geometry
-    - measurement_noise
+    - noisy_vs_perfect_checks
+    - threshold_estimation
 """
