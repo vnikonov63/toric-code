@@ -1,0 +1,170 @@
+\documentclass{article}
+%biblatex
+\usepackage{graphicx, quantikz, xurl, amsfonts, float, tikz}
+\usepackage[a4paper, margin=2cm]{geometry}
+\usetikzlibrary{arrows.meta}
+%\addbibresource{ref.bib} 
+
+\title{\textbf{Exploring the toric code}}
+\author{Nerea Fernández Ubierna, Vasilii Nikonov}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+    The goal of this project is to implement standard and twisted toric codes, simulate error correction. investigate how lattice geometry affects the distance of the code. Determine how syndrome-measurement errors in addition to qubit noise (both physical qubits and the ancilla qubits) affect logical error rates.
+\end{abstract}
+
+\section{Background and setup}
+\subsection{Toric Code}
+The toric code was first introduced by A.~Yu.~Kitaev in his seminal paper. He considered a square lattice cellulation of the torus $L \times L$, placing qubits on each of the edges. For each face $p$ and each vertex $s$ he considered the operators:
+
+$$A_s=\prod_{i \in \text{star}(s)}X_i \quad \text{and} \quad  B_p=\prod_{i \in \partial(p)}Z_i,$$
+
+\noindent where $\text{star}(s)$ is the set of edges adjacent to $s$ and $\partial p$ is the set of edges bounding $p$. There are $L^2$ $A_s$ operators and $L^2$ $B_p$ operators. These operators commute and generate the stabilizer group $\mathcal{S}$, the operators themselves are the stabilizers. Toric code is thus a stabilizer code in addition to being a topological code.
+
+The codespace $\mathcal{C}$ is the joint $+1$ eigenspace of the stabilizers:
+
+$$\mathcal{C} = \{ \ket{\psi} \in (\mathbb{C}^2)^{\otimes 2L^2} \mid S\ket{\psi} = \ket{\psi} \quad \forall S \in \mathcal{S} \}.$$
+
+There are only two relations $\prod_sA_s = I$ and $\prod_pB_p = I$. Which means there are $2L^2-2$ independent operators. The logical operators are strings of $Z$ and $X$ operators along non-contractible loops of the lattice and dual lattice respectively. The shortest such loop has length $L$, so the distance is $L$. Recall, that distance of a stabilizer QECC is the minimum weight of an undetectable error. Which makes toric code a $[[2L^2, 2, L]]$ code. 
+
+If the physical error rate of the system where a toric code is implemented is below threshold $p_{\text{th}}$, the logical error $p_{\text{L}}$ rate tends to zero as distance of the code increases. The precise numbers depend on the exact noise model (which may include fauly measurements) and the choice of the decoder. 
+
+We are motivated to increase the ratio between distance and the number of physical qubits to achieve lower logical rates without introducing new qubit cost. It is possible to do so using twisted toric codes. 
+
+\subsection{Binary representation and commutation relations of operators}
+As $X_i^2=I_i$ and $Z_i^2=I_i$ applying the same operator to a qubit an even number of times is equivalent to the identity, while applying it an odd number of times is equivalent to applying an operator once. Commutation relations are determined by the matrix product $XZ^T$ over $\mathbb{F}_2$. An element equal to 0 (1) in the resulting matrix represents commutation (anticommutation).
+% Mention the reson why we would want to perform Gaussian elimination.
+
+For example let $A$ represent the $X$-type stabilizer generators, $B$ the $Z$-type stabilizer generators, $X_{\mathrm{loops}}$ the two logical $\overline{X}$ operators, and $Z_{\mathrm{loops}}$ the two logical $\overline{Z}$ operators. We expect $X$ and $Z$ type stabilizers to commute with each other: $AB^T = 0$, logical operators to commute with all stabilizer generators: $X_{\mathrm{loops}}B^T = 0$, $Z_{\mathrm{loops}}A^T = 0$ and logical $\overline{X}$ and $\overline{Z}$ operators must anticommute when they correspond to the same logical qubit, while commuting when they correspond to different logical qubits: $X_{\mathrm{loops}}Z_{\mathrm{loops}}^T=\begin{pmatrix}1 & 0\\0 & 1\end{pmatrix}$. 
+
+The number of logical qubits encoded in a CSS code can be calculated from the ranks of its two stabilizer matrices $k=n-\operatorname{rank}(A)-\operatorname{rank}(B)$, where $n$ is the number of physical qubits, and $A$ and $B$ are the binary matrices representing the $X$-type and $Z$-type stabilizer generators, respectively.
+
+\subsection{Twisted toric code}
+Consider a rectangular lattice $(\alpha, \delta)$ and place qubits on each of the edges. Just as with the toric code we are gluing together upper and lower boundaries of the lattice in the same direction. But we glue left and right bonudaries differently. If the enumerate the qubits on the left boundary from top to bottom as $[0, \delta - 1]$, then indexes of the qubits on the rght boundary (also from top to bottom) become $[\delta - \beta, \delta - 1], [0, \delta - \beta - 1]$. This means, that if we leave on the right we re-enter on the left $\beta$ rows lower. $X$ and $Z$ checks remain the same. The schematic representation of a twisted toric code can be seen in Figure 1.
+
+\input{tix-figures/twisted_toric_code}
+
+As the lattice is the chosen cellulation of a torus, we can compare a square lattice, rectnagular lattice with no twist, and a rectangular lattice with a twist with the same number of physical qubits. As we can see the length of the shoetest non-contractible cycles (yellow) is the largest for the rectuangular lattice with a twist. 
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/tori_cellulation.png}
+    \caption{Rectangular lattice cellulations on a torus implementing 72 physical qubits.}
+    \label{fig:torus-lattices}
+\end{figure}
+
+\subsection{Twisted toric code distance}
+To determine the code distance, the shortest non-contractible cycles on the lattice are considered. Since the lattice has periodic boundary conditions, a closed path on the torus lifts to a path in the plane whose endpoints differ by an integer combination of the period vectors.
+
+For the twisted lattice, the two period vectors are $(\alpha,\beta)$ and $(0,\delta)$. Therefore, the displacement of a lifted path is given by
+
+$$m(\alpha,\beta)+n(0,\delta) =(m\alpha,m\beta+n\delta),$$
+
+\noindent where $m,n\in\mathbb{Z}$. 
+
+A path with zero displacement is contractible, whereas a non-zero period vector corresponds to a non-contractible cycle. Since the length of a path on the square lattice is measured by the number of horizontal and vertical edges, its minimum possible length for a given displacement is the Manhattan distance. The shortest non-contractible cycle is therefore given by
+$$d_Z=\min_{(m,n)\neq(0,0)}\left(|m\alpha|+|m\beta+n\delta|\right).$$
+
+The dual lattice has the same periodic structure, and hence the same shortest cycle length, giving $d_X=d_Z$. The vertical period vector $(0,\delta)$ provides an initial upper bound, $d_Z\leq\delta$. Furthermore, any candidate with $|m|\alpha>\delta$ cannot improve this bound, since its horizontal contribution alone already exceeds $\delta$. It is therefore sufficient to consider values satisfying $|m|\alpha\leq\delta$ when calculating the minimum.
+
+\subsection{Logical ground state preparation using stabilizer measurements and feedback}
+
+To prepare the logical state $\ket{+_L+_L}$, all physical qubits are first initialized in the state $\ket{+}^{\otimes n}$. Since $X\ket{+}=\ket{+}$, this initialization fixes all star stabilizers $A_v$ and logical operators $\overline{X}_i$ to have eigenvalue $+1$. However, it does not determine the eigenvalues of the face stabilizers $B_f$ or the logical operators $\overline{Z}_i$.
+
+The face stabilizers are therefore measured. Since the initial state is not an eigenstate of the individual $B_f$, their measurement outcomes can be either $+1$ or $-1$. An outcome of $-1$ indicates a defect. Furthermore, because the product of all face stabilizers satisfies $\prod_f B_f=I$, the total number of defects must be even.
+
+To remove the defects, each defective face is connected to a chosen reference face by a path on the dual lattice. Applying $X$ operators along these paths flips the eigenvalues of the face stabilizers at the endpoints while leaving the intermediate stabilizers unchanged. Consequently, each defect is removed, and the reference face is also restored because the total number of defects is even. These corrections commute with all star stabilizers and logical $\overline{X}$ operators.
+
+The resulting state therefore satisfies all stabilizer conditions with eigenvalue $+1$ and retains the logical eigenvalues $\overline{X}_i=+1$. Hence, the prepared state is $\ket{+_L+_L}$.
+
+The preparation of $\ket{0_L0_L}$ follows an analogous procedure. All physical qubits are initialized in $\ket{0}^{\otimes n}$, fixing the face stabilizers $B_f$ and logical operators $\overline{Z}_i$ to eigenvalue $+1$. The star stabilizers $A_v$ are then measured, and conditional $Z$ corrections are applied along paths on the primal lattice to remove any defects. This preserves the face stabilizers and logical $\overline{Z}_i$ eigenvalues, resulting in the logical state $\ket{0_L0_L}$.
+
+\subsection{Memory circuit and logical error rates in stim}
+Explanation of how we can use stim library to create the circuit. 
+
+Stim is a high-performance tool for the simulation and analysis of quantum stabilizer circuits, particularly those used in quantum error correction (QEC). In this project, the Stim library is used to construct quantum circuits, prepare quantum states, and perform the required simulations.
+Stim is a high-performance tool for the simulation of clifford circuits. As every stabilizer quantum error correcting code can be 
+
+
+\section{Methods and techniques}
+\subsection{Project Overview}
+The project is organised as a Python Package. 
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/project_structure.png}
+    \caption{Project Structure }
+    \label{fig:project-structure}
+\end{figure}
+\subsection{Standard periodic lattice and twisted lattice}
+The standard and twisted lattice functions follow the same general structure, differing mainly in how periodic boundary conditions are implemented.
+
+First, all edges are assigned indices from $0$ to $2N^2-1$, where $N$ is the lattice size. Horizontal edges are labelled first, followed by vertical edges. Periodic boundary conditions are implemented using Python's modulo operator ($\%$). For the twisted lattice, the twist parameter is subtracted from the vertical coordinate when crossing the horizontal boundary, accounting for the downward shift.
+
+Next, the lattice coordinates are iterated over to construct the star and face stabilizers, which are stored in separate lists. Each stabilizer is represented by a list of its corresponding edge indices. The ordering of these edges is preserved for subsequent syndrome-extraction circuits. For example, the edges of each star stabilizer are ordered as right, up, left and down.
+
+Finally, the logical $X$ and $Z$ operators are constructed starting at $(0,0)$, although any starting point is valid. They are stored in separate lists, each containing the edge indices forming the two shortest non-contractible cycles, $\overline{X}_1$, $\overline{X}_2$, $\overline{Z}_1$ and $\overline{Z}_2$. For the twisted lattice, additional vertical edges are included when constructing horizontal loops to compensate for the boundary shift and ensure that the loops close.
+
+\subsection{Binary representation and commutation relations}
+To verify the commutation relations between the different operators, three separate functions were implemented.
+
+The first function converts operators acting on the $n$ physical qubits into binary matrix representations. Each row represents an operator, while each column corresponds to a physical qubit. Thus, the matrix has $n$ columns and one row per operator. For example, the two logical $\overline{X}$ operators are represented by a $2\times n$ matrix.
+
+The second function calculates the rank of a matrix over the finite field $\mathbb{F}_2$ using Gaussian elimination. The algorithm starts with the rank set to zero and searches each column for a pivot (an entry equal to 1), beginning at the current rank row. If a pivot is found, its row is swapped with the current rank row. The XOR operation is then used to eliminate all non-zero entries below the pivot. The rank is incremented, and the process continues with the remaining columns. Columns without a pivot are simply skipped.
+
+The third function verifies the commutation relations and calculates the number of logical qubits using the two previously defined functions. Given a lattice dictionary as input, it converts all stabilizer and logical operators into their respective binary matrix representations. It then checks that the stabilizers commute with one another and with the logical operators. Additionally, it verifies that logical $\overline{X}$ and $\overline{Z}$ operators anticommute when they correspond to the same logical qubit, but commute when they correspond to different logical qubits.
+
+Finally, the ranks of the face and star stabilizer matrices are calculated. These ranks are used to determine the number of logical qubits encoded in the system.
+
+\subsection{Logical ground state using stabilizer measurements and feedback}
+Four functions were implemented for this purpose, with the first two also being useful in subsequent tasks.
+
+The first function converts edge indices into Stim targets for multi-qubit Pauli measurements. It assigns an $X$ or $Z$ target to each specified qubit and inserts \textit{stim.target\_combiner()} between targets, ensuring that Stim measures the entire Pauli product rather than the individual operators separately.
+
+The second function constructs a Stim Pauli string by placing $X$ or $Z$ operators on the specified edges, while all remaining qubits are assigned the identity operator $I$.
+
+The third function constructs a Stim circuit to prepare the logical ground states $\ket{+_L+_L}$ or $\ket{0_L0_L}$ using stabilizer measurements and measurement-based feedback. To prepare $\ket{+_L+_L}$, all physical qubits are first initialized in $\ket{+}^{\otimes n}$, after which all $Z$-type stabilizers are measured. A path is then constructed between each face and the reference face at $(0,0)$. Conditional on the corresponding measurement outcome, $X$ corrections are applied along this path if a defect is detected; otherwise, no correction is applied. The preparation of $\ket{0_L0_L}$ follows the analogous procedure, starting from $\ket{0}^{\otimes n}$ and measuring the $X$-type stabilizers, with conditional $Z$ corrections.
+
+The fourth function identifies the lattice sites associated with defects. It uses Stim's \textit{peek\_observable\_expectation()} method to obtain the expectation value of each stabilizer in the simulator's current state. A stabilizer with expectation value $-1$ indicates a defect, whereas an expectation value of $+1$ indicates no defect.
+
+\subsection{Code distance}
+Three functions were implemented to study the lengths of the shortest non-contractible cycles.
+
+The first function calculates the code distance using the theoretical expression derived in the previous section. It initially stores the vertical lattice length as a candidate for the shortest cycle. It then iterates over the possible numbers of horizontal crossings that could produce a shorter cycle. For each value, the vertical displacement introduced by the twist is calculated modulo the vertical lattice length, taking the periodic boundary conditions into account. The function then compares the two possible vertical paths required to close the cycle and selects the shorter displacement. Finally, it calculates the total cycle length by adding this displacement to the horizontal distance, given by the horizontal lattice length multiplied by the number of crossings. The minimum between this value and the initial vertical cycle length is then retained as the code distance.
+
+The second function calculates the shortest cycle length for different lattice geometries and twist parameters. It takes the horizontal and vertical lattice dimensions, together with the shift parameter, as input, and applies the distance function to determine the corresponding code distance.
+
+The third function generates plots to compare the calculated distances across different lattice geometries and twist parameters. It takes the geometries and twist values to be investigated as input and displays the results, making it easier to identify how changes in the lattice dimensions and twist affect the code distance.
+
+\subsection{Memory circuit and logical error rates}
+\section{Experiments and results}
+\subsection{Code distance}
+A study of the code distance as a function of the twist parameter for different lattice geometries is presented in this section. As shown in Figure~\ref{fig:distances}, for a square lattice (blue line), the twist parameter has no effect on the code distance. This is the expected behaviour, since the algorithm used to compute the distance searches for the shortest non-contractible cycles in both the horizontal and vertical directions. Although the twist can increase the distance in the horizontal direction, when $\alpha \geq \delta$, the code distance is always limited by $\delta$.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[scale=0.8]{images/distances.png}
+    \caption{Code distance as a function of the twist parameter for different lattice geometries.}
+    \label{fig:distances}
+\end{figure}
+
+However, when $\alpha < \delta$, the twist parameter can play a significant role. In the configurations studied in this experiment, where $\alpha = 1$, the code distance would always be equal to $1$ in the absence of a twist. As expected, the results show that the code distance generally increases with the twist parameter, although this increase is not monotonic. This behaviour arises because the distance is obtained by minimising over all possible combinations of horizontal and vertical displacements. Consequently, a larger twist parameter does not necessarily guarantee a greater code distance.
+
+This observation is further supported by comparing the code distances for $\delta = 8$ and $\delta = 9$ (purple and red lines, respectively). The lattice with $\delta = 9$ never achieves a code distance of $4$, despite containing more physical qubits. This illustrates that increasing the number of physical qubits does not necessarily lead to an improvement in code distance, owing to the way in which the distance is determined.
+
+Finally, it is worth highlighting that, for the lattice geometries with $\alpha = 1$, $\delta = 9$, and $\beta \in \{3,5\}$, the code achieves a distance of $4$ using only $8$ physical qubits. In comparison, a square lattice requires $16$ physical qubits to achieve the same code distance. At first glance, this suggests a promising resource advantage. However, whether this apparent advantage translates into an actual improvement will be investigated in greater detail in the logical error experiment.
+\subsection{Memory circuit and logical error rates}
+
+\section{Conclusion}
+
+\section{Future work}
+So far in this project we have only considered encoding two logical qubits, trying to increase the distance and the logical error rate trying out different geometries and twist. This is not practically relevant, as the implementation of quantum algorithms requires more than one qubits. The question then becomes: is thinking about the twists and different geometries could help when considering another logical continuation of the toric code: introducing more holes (higher genus number) and using tori in higher dimensions. This property, in connection with a simple visual interpretation made Toric Code a core of any quantum error correction curriculum. 
+
+Consider a two dimensional lattice. Lattices are composed of cells, which is the topological term: 0-cells are the vertices, 1-cells are the edges, 2-cells are the faces. In the classic example qubits sit on edges, what means the 1-cells, $X$-checks sit on vertices, which are the 0-cells, $Z$-cells sit on the faces, which are the 1-cells. This pattern of putting the X checks on a cell of a one dimension lower, than where the qubit sits, and the $Z$ check on a cell of one dimension higher remains in the higher dimensions. But we are not limited to putting the qubits on edges of the lattice all of the time. This is similar to a sliding window algorithm. For example for the 3D lattice of a 4D torus-analog surface we can put the qubits on the faces of the lattice, that means the $X$ checks would be on the edges, and the Z checks would be on cubes (3-cells). We can later compute $n, k, d$ for our choice of the lattice and compare it to the $n',k',d'$ we would get if we placed qubits on the edges, X checks on vertices and Z checks on faces. Turns out there is a formula for the number of the n
+
+\section{Comments}
+
+%\printbibliography
+\end{document}
