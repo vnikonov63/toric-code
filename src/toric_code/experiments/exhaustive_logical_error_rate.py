@@ -11,7 +11,7 @@ from toric_code.logical_error_rate import logical_error_rate
 # I - Default parameters.
 # ============================================================
 PHYSICAL_QUBITS = 72
-ERROR_RATE = 0.02                              # p, the data error
+ERROR_RATE = 0.02                               # p, the data error
 CHECK_ERROR_RATE = "p"                          # q: a number, or "p" to follow p
 ROUNDS = "d"                                    # an int, or "d" for the distance
 

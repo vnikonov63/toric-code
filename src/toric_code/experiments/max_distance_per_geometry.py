@@ -81,8 +81,8 @@ def plot_max_distances(sizes, distances, figsize=FIGURE_SIZE, dpi=RESOLUTION,
     )
 
     ax.set_title(
-        "Best distance reachable on a given number of physical qubits\n"
-        f"every geometry and every twist searched, for each even "
+        "Best distance reachable on a given number of physical qubits (even)\n"
+        f"every geometry and twist considered "
         f"$n \\leq {max(sizes)}$",
         fontsize=10,
         fontweight="bold",
