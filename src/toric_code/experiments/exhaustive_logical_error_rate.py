@@ -159,7 +159,7 @@ def title_lines(physical_qubits, cells):
     checks = "$q = p$" if q == p else rf"$q = {q * 100:.3g}\%$"
 
     if all(cell['rounds'] == cell['d'] for cell in cells):
-        length = "each code runs syndrome extraction distance times"
+        length = "each code runs syndrome extraction distance number of times"
     else:
         length = ("each code runs syndrome extraction "
                 f"{rounds} time{'s' if rounds > 1 else ''}")

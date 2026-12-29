@@ -75,6 +75,13 @@ def plot_max_distances(sizes, distances, figsize=FIGURE_SIZE, dpi=RESOLUTION,
     ax.plot(sizes, distances, "-", linewidth=1.2,
             label=r"largest reachable $d$")
 
+    # The sizes that touch the sqrt(n) line, listed as a legend entry with no line
+    # of its own, so that the whole row is centred together.
+    exact = [n for n, d in zip(sizes, distances) if d ** 2 == n]
+
+    ax.plot([], [], " ",
+            label=r"$d = \sqrt{n}$ at $n$ = " + ", ".join(map(str, exact)))
+
     ax.set(
         xlabel=r"Physical qubits $n = 2 \alpha \delta$",
         ylabel=r"Distance $d$",
@@ -82,7 +89,6 @@ def plot_max_distances(sizes, distances, figsize=FIGURE_SIZE, dpi=RESOLUTION,
 
     ax.set_title(
         "Best distance reachable on a given number of physical qubits (even)\n"
-        f"every geometry and twist considered "
         f"$n \\leq {max(sizes)}$",
         fontsize=10,
         fontweight="bold",
@@ -93,7 +99,7 @@ def plot_max_distances(sizes, distances, figsize=FIGURE_SIZE, dpi=RESOLUTION,
     ax.legend(
         bbox_to_anchor=(0.5, -0.6 / figsize[1]),
         loc="upper center",
-        ncol=2,
+        ncol=3,
         frameon=False,
     )
 
