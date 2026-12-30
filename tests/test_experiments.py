@@ -261,6 +261,39 @@ def test_an_unknown_scale_is_refused(one_code_sweep):
             code, 0.05, curves, yscale="logarithmic")
 
 
+def test_the_percentages_can_be_chosen(one_code_sweep, monkeypatch):
+    """Check that the chosen percentages, and only those, label the failure axis."""
+
+    plt = noisy_vs_clean_checks_per_code.plt
+    monkeypatch.setattr(plt, "show", lambda: None)
+
+    code, curves = one_code_sweep
+
+    noisy_vs_clean_checks_per_code.plot_failure_by_round(
+        code, 0.05, curves, yticks=[0, 0.1, 0.2])
+
+    fig = plt.gcf()
+    fig.canvas.draw()
+    ax, = fig.axes
+    labels = [label.get_text() for label in ax.get_yticklabels()]
+    plt.close(fig)
+
+    assert labels == ["0%", "10%", "20%"]
+    assert ax.get_ylim() == pytest.approx((-0.008, 0.208))
+
+
+@pytest.mark.parametrize("yticks, yscale", [
+    ([0, 2, 4], "linear"),                      # percent instead of rates
+    ([0.02], "linear"),                         # no range to draw
+    ([0, 0.1], "log"),                          # log of zero
+])
+def test_impossible_percentages_are_refused(yticks, yscale):
+    """Check that percentages the axis cannot show fail loudly."""
+
+    with pytest.raises(ValueError):
+        noisy_vs_clean_checks_per_code.fix_percentages(None, yticks, yscale)
+
+
 # ============================================================
 # Tests for the exhaustive logical error rate
 # ============================================================

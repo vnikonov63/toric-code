@@ -164,7 +164,7 @@ def title_lines(physical_qubits, cells):
         length = ("each code runs syndrome extraction "
                 f"{rounds} time{'s' if rounds > 1 else ''}")
 
-    return (f"Logical error rate of every code on {physical_qubits} qubits\n"
+    return (f"Logical error rate accross every geometry on {physical_qubits} qubits\n"
             rf"$p = {p * 100:.3g}\%$, {checks}, {length}")
 
 

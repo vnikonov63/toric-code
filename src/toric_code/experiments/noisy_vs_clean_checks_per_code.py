@@ -1,5 +1,5 @@
 import matplotlib.pyplot as plt
-from matplotlib.ticker import FuncFormatter, MaxNLocator
+from matplotlib.ticker import FuncFormatter, MaxNLocator, NullLocator
 
 from toric_code.core import ToricCode
 from toric_code.stim_interface import memory_circuit
@@ -26,7 +26,7 @@ CHECK_STYLES = {
     'noisy': ("C3", "s", "--"),
 }
 
-FIGURE_SIZE = (15, 6)
+FIGURE_SIZE = (15, 10)
 RESOLUTION = 200
 
 
@@ -162,9 +162,37 @@ def parameter_line(code, curves):
             f"up to {budget:,} shots per point")
 
 
+def fix_percentages(ax, yticks, yscale):
+    """Put exactly these percentages on the failure axis, and fit the axis to them.
+
+    The range depends on yticks alone, so figures given the same ones can be
+    compared by eye.
+    """
+
+    low, high = min(yticks), max(yticks)
+
+    if low == high or low < 0 or high > 1:
+        raise ValueError("yticks must be at least two different rates between "
+                         f"0 and 1, so 0.02 for 2%, got {yticks!r}.")
+
+    if yscale == "log" and low == 0:
+        raise ValueError("yticks cannot include 0 on a log scale.")
+
+    ax.set_yticks(yticks)
+    ax.yaxis.set_minor_locator(NullLocator())
+
+    # A little room, to keep the end markers off the spines.
+    if yscale == "log":
+        room = (high / low) ** 0.04
+        ax.set_ylim(low / room, high * room)
+    else:
+        room = 0.04 * (high - low)
+        ax.set_ylim(low - room, high + room)
+
+
 def plot_failure_by_round(code, p, curves, uncertainty=DEFAULT_UNCERTAINTY,
                           yscale="linear", figsize=FIGURE_SIZE,
-                          dpi=RESOLUTION, save_to=None):
+                          dpi=RESOLUTION, save_to=None, yticks=None):
     """Plot the logical error rate against the number of rounds, one curve per check model.
 
     Parameters
@@ -192,6 +220,10 @@ def plot_failure_by_round(code, p, curves, uncertainty=DEFAULT_UNCERTAINTY,
 
     save_to : str or pathlib.Path, optional
         Where to write the figure.
+
+    yticks : list of float, optional
+        The percentages to show on the failure axis, as rates: 0.02 for 2%. The
+        axis runs from the lowest to the highest. Chosen from the data if left out.
 
     Returns
     -------
@@ -235,6 +267,9 @@ def plot_failure_by_round(code, p, curves, uncertainty=DEFAULT_UNCERTAINTY,
     ax.xaxis.set_major_locator(MaxNLocator(integer=True))
     ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v * 100:.3g}%"))
 
+    if yticks is not None:
+        fix_percentages(ax, yticks, yscale)
+
     ax.set(
         xlabel="Rounds of syndrome extraction",
         ylabel="Logical error rate over the whole memory experiment",
@@ -271,7 +306,7 @@ def run(geometry=GEOMETRY, p=ERROR_RATE, max_shots=MAX_SHOTS,
         max_errors=MAX_ERRORS, batch=BATCH, seed=SEED, progress=False,
         uncertainty=DEFAULT_UNCERTAINTY, yscale="linear",
         figsize=FIGURE_SIZE, dpi=RESOLUTION, save_to=None,
-        syndrome_extraction_rounds=SYNDROME_EXTRACTION_ROUNDS):
+        syndrome_extraction_rounds=SYNDROME_EXTRACTION_ROUNDS, yticks=None):
     """Plot how one code fails over more rounds, with perfect and with noisy checks.
 
     Parameters
@@ -315,6 +350,10 @@ def run(geometry=GEOMETRY, p=ERROR_RATE, max_shots=MAX_SHOTS,
 
     syndrome_extraction_rounds : int or "d", optional
         Largest number of rounds to sample, or "d" to use the code's distance.
+
+    yticks : list of float, optional
+        The percentages to show on the failure axis, as rates: 0.02 for 2%. The
+        axis runs from the lowest to the highest. Chosen from the data if left out.
     """
 
     code, curves = calculate_failure_by_round(
@@ -324,4 +363,4 @@ def run(geometry=GEOMETRY, p=ERROR_RATE, max_shots=MAX_SHOTS,
 
     plot_failure_by_round(code, p, curves, uncertainty=uncertainty,
                           yscale=yscale, figsize=figsize, dpi=dpi,
-                          save_to=save_to)
+                          save_to=save_to, yticks=yticks)
