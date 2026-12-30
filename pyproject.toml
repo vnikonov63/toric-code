@@ -6,8 +6,12 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "toric-code"
 version = "0.1.0"
-description = "Toric code simulation project"
+description = "Twisted toric code project"
 requires-python = ">=3.9"
+authors = [
+    {name = "Vasilii Nikonov", email = "vanik26@student.sdu.dk"},
+    {name = "Nerea Fernandez Ubierna", email = "nefer26@student.sdu.dk"}
+]
 dependencies = [
     "numpy",
     "matplotlib",
@@ -15,6 +19,7 @@ dependencies = [
     "sinter",
     "pymatching",
 ]
+keywords = ["twisted-toric-code", "toric-code", "quantum-error-correction", "quantum"]
 
 [project.optional-dependencies]
 test = ["pytest"]

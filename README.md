@@ -14,9 +14,9 @@ pip install -e ".[test]"
 
 Run the tests with `pytest`.
 
-## Companion Notebook & Documentation
+## Companion notebook, documentation and report
 
-A tour of the library: [`getting_started.ipynb`](getting_started.ipynb).
+A report for the project is [`report.pdf`](report.pdf). A tour of the library: [`getting_started.ipynb`](getting_started.ipynb).
 Full API: [`DOCUMENTATION.md`](DOCUMENTATION.md), generated from the docstrings.
 To regenerate it, from the repository root:
 
@@ -25,5 +25,5 @@ pip install -e ".[docs]"
 pydoc-markdown
 ```
 
-## Project Structure
+## Project structure
 ![Project Structure Diagram](./images/project_structure.png)
